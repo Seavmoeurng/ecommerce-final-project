@@ -7,6 +7,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import get_settings
 from app.core.events import event_publisher
 from app.core.exceptions import ProblemException
+from app.core.oauth import (
+    OAuthUserProfile,
+    resolve_facebook_profile,
+    resolve_google_profile,
+)
 from app.core.redis_client import (
     consume_refresh_token,
     revoke_refresh_token,
@@ -20,9 +25,11 @@ from app.core.security import (
     verify_password,
 )
 from app.db.session import get_db
-from app.models.user import User, UserRole
+from app.models.user import AuthProvider, User, UserRole
 from app.schemas.auth import (
     AuthResponse,
+    FacebookOAuthRequest,
+    GoogleOAuthRequest,
     LoginRequest,
     LogoutRequest,
     MessageResponse,
@@ -96,7 +103,22 @@ async def login(
     result = await db.execute(select(User).where(User.email == normalized_email))
     user = result.scalar_one_or_none()
 
-    if user is None or not verify_password(payload.password, user.password_hash):
+    if user is None:
+        raise ProblemException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            title="Unauthorized",
+            detail="Invalid email or password.",
+        )
+
+    if not user.password_hash:
+        provider_label = user.auth_provider.value.capitalize()
+        raise ProblemException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            title="Unauthorized",
+            detail=f"This account uses {provider_label} sign-in. Please continue with {provider_label}.",
+        )
+
+    if not verify_password(payload.password, user.password_hash):
         raise ProblemException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             title="Unauthorized",
@@ -104,6 +126,112 @@ async def login(
         )
 
     return await _issue_tokens(user)
+
+
+async def _authenticate_oauth_user(
+    db: AsyncSession,
+    profile: OAuthUserProfile,
+) -> AuthResponse:
+    # 1. Existing user with matching (auth_provider, provider_user_id)
+    result = await db.execute(
+        select(User).where(
+            User.auth_provider == profile.provider,
+            User.provider_user_id == profile.provider_user_id,
+        )
+    )
+    user = result.scalar_one_or_none()
+
+    if user is not None:
+        changed = False
+        if not user.avatar_url and profile.avatar_url:
+            user.avatar_url = profile.avatar_url
+            changed = True
+        if profile.email_verified and not user.email_verified:
+            user.email_verified = True
+            changed = True
+        if changed:
+            await db.commit()
+            await db.refresh(user)
+        return await _issue_tokens(user)
+
+    # 2. Existing user with matching verified email -> link OAuth provider
+    normalized_email = profile.email.strip().lower()
+    email_result = await db.execute(select(User).where(User.email == normalized_email))
+    existing_user = email_result.scalar_one_or_none()
+
+    if existing_user is not None:
+        if not profile.email_verified:
+            raise ProblemException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                title="Unverified Email",
+                detail="Cannot link an OAuth account whose email address is not verified.",
+            )
+        existing_user.auth_provider = profile.provider
+        existing_user.provider_user_id = profile.provider_user_id
+        existing_user.email_verified = True
+        if not existing_user.avatar_url and profile.avatar_url:
+            existing_user.avatar_url = profile.avatar_url
+        await db.commit()
+        await db.refresh(existing_user)
+        return await _issue_tokens(existing_user)
+
+    # 3. Create new OAuth-only STUDENT account and publish UserRegistered
+    new_user = User(
+        email=normalized_email,
+        password_hash=None,
+        full_name=profile.full_name.strip()[:255] or normalized_email.split("@", 1)[0],
+        role=UserRole.STUDENT,
+        auth_provider=profile.provider,
+        provider_user_id=profile.provider_user_id,
+        email_verified=True,
+        avatar_url=profile.avatar_url,
+    )
+    db.add(new_user)
+    await db.commit()
+    await db.refresh(new_user)
+
+    await event_publisher.publish_user_registered(
+        user_id=str(new_user.id),
+        email=new_user.email,
+        full_name=new_user.full_name,
+        role=new_user.role.value,
+    )
+
+    return await _issue_tokens(new_user)
+
+
+@router.post(
+    "/oauth/google",
+    response_model=AuthResponse,
+    status_code=status.HTTP_200_OK,
+)
+async def oauth_google(
+    payload: GoogleOAuthRequest,
+    db: AsyncSession = Depends(get_db),
+) -> AuthResponse:
+    profile = await resolve_google_profile(
+        code=payload.code,
+        redirect_uri=payload.redirect_uri,
+        id_token=payload.id_token,
+    )
+    return await _authenticate_oauth_user(db, profile)
+
+
+@router.post(
+    "/oauth/facebook",
+    response_model=AuthResponse,
+    status_code=status.HTTP_200_OK,
+)
+async def oauth_facebook(
+    payload: FacebookOAuthRequest,
+    db: AsyncSession = Depends(get_db),
+) -> AuthResponse:
+    profile = await resolve_facebook_profile(
+        code=payload.code,
+        redirect_uri=payload.redirect_uri,
+        access_token=payload.access_token,
+    )
+    return await _authenticate_oauth_user(db, profile)
 
 
 @router.post("/refresh", response_model=AuthResponse, status_code=status.HTTP_200_OK)

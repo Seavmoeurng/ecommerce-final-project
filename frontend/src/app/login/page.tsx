@@ -1,12 +1,14 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { ApiError } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SocialAuthButtons } from "@/components/SocialAuthButtons";
+import { ToastBanner, type ToastNotice } from "@/components/ui/toast";
 
 const DEMO_ACCOUNTS = [
   {
@@ -37,6 +39,15 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastNotice | null>(null);
+
+  const showToast = useCallback((title: string, description: string) => {
+    setToast({ id: Date.now(), title, description });
+  }, []);
+
+  const dismissToast = useCallback(() => {
+    setToast(null);
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,7 +57,7 @@ export default function LoginPage() {
       const user = await login(email, password);
       if (user.role === "ADMIN") router.push("/admin");
       else if (user.role === "INSTRUCTOR") router.push("/instructor");
-      else router.push("/");
+      else router.push("/my-learning");
     } catch (err) {
       setError(err instanceof ApiError ? err.detail : "Sign-in failed.");
     } finally {
@@ -54,7 +65,11 @@ export default function LoginPage() {
     }
   };
 
-  const quickLogin = async (demoEmail: string, demoPass: string, dest: string) => {
+  const quickLogin = async (
+    demoEmail: string,
+    demoPass: string,
+    dest: string
+  ) => {
     setEmail(demoEmail);
     setPassword(demoPass);
     setSubmitting(true);
@@ -70,53 +85,75 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="udemy-container flex min-h-[75vh] items-center justify-center py-12">
-      <div className="w-full max-w-md border border-[var(--udemy-border)] bg-white p-8 shadow-sm">
-        <h1 className="text-2xl font-extrabold text-[var(--udemy-black)]">
-          Log in to your Udemy LMS account
-        </h1>
-        <p className="mt-1 text-sm text-[var(--udemy-muted)]">
-          Access your courses, instructor studio, or admin console.
-        </p>
+    <div className="udemy-container flex min-h-[78vh] items-center justify-center py-12">
+      <div className="w-full max-w-[440px] border border-[#D1D7DC] bg-white p-8 shadow-sm">
+        <div className="mb-6">
+          <h1 className="text-2xl font-extrabold tracking-tight text-[#1C1D1F]">
+            Log in to continue your learning journey
+          </h1>
+          <p className="mt-1.5 text-sm text-[#6A6F73]">
+            Access your courses, instructor studio, or admin console.
+          </p>
+        </div>
 
         {error ? (
-          <div className="mt-4 border border-red-300 bg-red-50 p-3 text-sm text-red-700">
+          <div className="mb-5 border border-red-300 bg-red-50 px-3.5 py-3 text-sm font-medium text-red-700">
             {error}
           </div>
         ) : null}
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+        <SocialAuthButtons disabled={submitting} onMissingConfig={showToast} />
+
+        <form onSubmit={handleSubmit} className="mt-3 space-y-4">
           <div>
-            <label className="mb-1 block text-xs font-bold uppercase text-[var(--udemy-black)]">
+            <label
+              htmlFor="login-email"
+              className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-[#1C1D1F]"
+            >
               Email
             </label>
             <Input
+              id="login-email"
               type="email"
+              autoComplete="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
+              className="h-12 border-[#D1D7DC] text-[#1C1D1F] focus:border-[#1C1D1F]"
             />
           </div>
+
           <div>
-            <label className="mb-1 block text-xs font-bold uppercase text-[var(--udemy-black)]">
+            <label
+              htmlFor="login-password"
+              className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-[#1C1D1F]"
+            >
               Password
             </label>
             <Input
+              id="login-password"
               type="password"
+              autoComplete="current-password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
+              placeholder="Enter your password"
+              className="h-12 border-[#D1D7DC] text-[#1C1D1F] focus:border-[#1C1D1F]"
             />
           </div>
-          <Button type="submit" className="w-full" disabled={submitting}>
+
+          <Button
+            type="submit"
+            disabled={submitting}
+            className="h-12 w-full bg-[#A435F0] text-sm font-bold text-white hover:bg-[#8710D8]"
+          >
             {submitting ? "Signing in..." : "Log in"}
           </Button>
         </form>
 
-        <div className="mt-6 border-t border-[var(--udemy-border)] pt-5">
-          <p className="mb-3 text-xs font-bold uppercase tracking-wide text-[var(--udemy-muted)]">
+        <div className="mt-6 border-t border-[#D1D7DC] pt-5">
+          <p className="mb-3 text-xs font-bold uppercase tracking-wide text-[#6A6F73]">
             One-Click Sandbox Accounts
           </p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -127,6 +164,7 @@ export default function LoginPage() {
                 variant="outline"
                 size="sm"
                 disabled={submitting}
+                className="border-[#D1D7DC] text-[#1C1D1F] hover:border-[#1C1D1F] hover:bg-[#F7F9FA]"
                 onClick={() => void quickLogin(acc.email, acc.pass, acc.dest)}
               >
                 {acc.label}
@@ -135,16 +173,18 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <p className="mt-6 text-center text-sm text-[var(--udemy-muted)]">
+        <div className="mt-6 border-t border-[#D1D7DC] pt-5 text-center text-sm text-[#1C1D1F]">
           Don&apos;t have an account?{" "}
           <Link
             href="/register"
-            className="font-bold text-[var(--udemy-purple-deep)] underline"
+            className="font-bold text-[#A435F0] underline underline-offset-2 hover:text-[#8710D8]"
           >
             Sign up
           </Link>
-        </p>
+        </div>
       </div>
+
+      <ToastBanner toast={toast} onDismiss={dismissToast} />
     </div>
   );
 }

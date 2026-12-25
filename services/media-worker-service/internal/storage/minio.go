@@ -105,6 +105,10 @@ func (s *MinIOStorage) StatObject(ctx context.Context, bucket, objectKey string)
 	return s.internal.StatObject(ctx, bucket, objectKey, minio.StatObjectOptions{})
 }
 
+func (s *MinIOStorage) GetObject(ctx context.Context, bucket, objectKey string) (*minio.Object, error) {
+	return s.internal.GetObject(ctx, bucket, objectKey, minio.GetObjectOptions{})
+}
+
 func (s *MinIOStorage) DownloadToFile(ctx context.Context, bucket, objectKey, destPath string) error {
 	return s.internal.FGetObject(ctx, bucket, objectKey, destPath, minio.GetObjectOptions{})
 }

@@ -9,22 +9,29 @@ import (
 
 	"github.com/google/uuid"
 	mediav1 "github.com/udemy-lms/media-worker-service/gen/media/v1"
+	"github.com/udemy-lms/media-worker-service/internal/auth"
+	"github.com/udemy-lms/media-worker-service/internal/config"
 	"github.com/udemy-lms/media-worker-service/internal/storage"
 	"github.com/udemy-lms/media-worker-service/internal/store"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
 
-const presignTTL = 15 * time.Minute
+const (
+	presignTTL   = 15 * time.Minute
+	hlsStreamTTL = 2 * time.Hour
+)
 
 type MediaServer struct {
 	mediav1.UnimplementedMediaServiceServer
+	cfg     config.Config
 	storage *storage.MinIOStorage
 	store   *store.RedisStore
 }
 
-func NewMediaServer(storage *storage.MinIOStorage, store *store.RedisStore) *MediaServer {
+func NewMediaServer(cfg config.Config, storage *storage.MinIOStorage, store *store.RedisStore) *MediaServer {
 	return &MediaServer{
+		cfg:     cfg,
 		storage: storage,
 		store:   store,
 	}
@@ -78,10 +85,14 @@ func (s *MediaServer) GetSignedStreamUrl(ctx context.Context, req *mediav1.Strea
 		return nil, status.Errorf(codes.NotFound, "HLS manifest %s not found: %v", objectKey, err)
 	}
 
-	signedURL, err := s.storage.PresignGet(ctx, s.storage.HLSBucket, objectKey, presignTTL)
-	if err != nil {
-		return nil, status.Errorf(codes.Internal, "failed to sign stream URL: %v", err)
+	prefix := mediaID
+	relFile := "master.m3u8"
+	if parts := strings.SplitN(objectKey, "/", 2); len(parts) == 2 {
+		prefix = parts[0]
+		relFile = parts[1]
 	}
+	token := auth.SignHLSPath(prefix, s.cfg.JWTAccessSecret, hlsStreamTTL)
+	signedURL := fmt.Sprintf("%s/api/v1/media/hls/%s/%s/%s", s.cfg.PublicGatewayURL, token, prefix, relFile)
 
 	var durationSec int32
 	transStatus := mediav1.TranscodingStatus_TRANSCODING_STATUS_READY
@@ -93,7 +104,7 @@ func (s *MediaServer) GetSignedStreamUrl(ctx context.Context, req *mediav1.Strea
 
 	return &mediav1.StreamUrlResponse{
 		SignedStreamUrl:   signedURL,
-		ExpiresInSeconds:  int64(presignTTL.Seconds()),
+		ExpiresInSeconds:  int64(hlsStreamTTL.Seconds()),
 		TranscodingStatus: transStatus,
 		DurationSeconds:   durationSec,
 	}, nil

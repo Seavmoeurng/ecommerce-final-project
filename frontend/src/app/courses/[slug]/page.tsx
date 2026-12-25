@@ -39,6 +39,8 @@ export default function CourseDetailPage() {
   const [enrolled, setEnrolled] = useState(false);
   const [loading, setLoading] = useState(true);
   const [previewLecture, setPreviewLecture] = useState<Lecture | null>(null);
+  const [previewStreamUrl, setPreviewStreamUrl] = useState<string | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
   const [cartMsg, setCartMsg] = useState<string | null>(null);
   const [busyCart, setBusyCart] = useState(false);
 
@@ -71,6 +73,27 @@ export default function CourseDetailPage() {
       .catch(() => setCourse(null))
       .finally(() => setLoading(false));
   }, [slug, user]);
+
+  const openPreviewLecture = async (lec: Lecture) => {
+    setPreviewLecture(lec);
+    setPreviewStreamUrl(lec.video_hls_url);
+    if (lec.content_type === "VID" && lec.media_id) {
+      setPreviewLoading(true);
+      try {
+        const res = await apiRequest<{ stream_url: string }>(
+          `/lectures/${lec.media_id}/stream-url`,
+          { skipAuth: true }
+        );
+        if (res.stream_url) {
+          setPreviewStreamUrl(res.stream_url);
+        }
+      } catch {
+        // Keep fallback video_hls_url if media_id stream not found
+      } finally {
+        setPreviewLoading(false);
+      }
+    }
+  };
 
   if (loading) {
     return (
@@ -233,6 +256,10 @@ export default function CourseDetailPage() {
                     {course.total_lectures} lectures across {course.sections.length} sections
                   </p>
                   <p className="flex items-center gap-2">
+                    <FileText className="h-4 w-4 text-[var(--udemy-muted)]" />
+                    Downloadable PDF Study Guide &amp; Lab Notes
+                  </p>
+                  <p className="flex items-center gap-2">
                     <Award className="h-4 w-4 text-[var(--udemy-muted)]" />
                     Verified PDF Certificate of Completion
                   </p>
@@ -293,7 +320,7 @@ export default function CourseDetailPage() {
                           {lec.is_free_preview ? (
                             <button
                               type="button"
-                              onClick={() => setPreviewLecture(lec)}
+                              onClick={() => void openPreviewLecture(lec)}
                               className="font-bold text-[var(--udemy-purple-deep)] underline"
                             >
                               Preview
@@ -407,15 +434,24 @@ export default function CourseDetailPage() {
       {/* Free Preview Modal */}
       <Dialog
         open={previewLecture !== null}
-        onClose={() => setPreviewLecture(null)}
+        onClose={() => {
+          setPreviewLecture(null);
+          setPreviewStreamUrl(null);
+        }}
         title={previewLecture ? `Course Preview: ${previewLecture.title}` : "Preview"}
       >
         {previewLecture ? (
           previewLecture.content_type === "VID" ? (
-            <HlsPlayer
-              src={previewLecture.video_hls_url}
-              title={previewLecture.title}
-            />
+            previewLoading ? (
+              <div className="flex aspect-video w-full items-center justify-center bg-[#1C1D1F] text-sm text-neutral-300">
+                Loading signed HLS stream...
+              </div>
+            ) : (
+              <HlsPlayer
+                src={previewStreamUrl}
+                title={previewLecture.title}
+              />
+            )
           ) : (
             <div className="whitespace-pre-line bg-[var(--udemy-surface)] p-4 text-sm">
               {previewLecture.article_content ?? "Free preview article content."}

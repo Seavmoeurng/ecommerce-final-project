@@ -26,6 +26,10 @@ interface AuthContextValue {
     full_name: string;
     role: "STUDENT" | "INSTRUCTOR";
   }) => Promise<User>;
+  oauthLogin: (
+    provider: "google" | "facebook",
+    payload: { code: string; redirect_uri: string }
+  ) => Promise<User>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
@@ -88,6 +92,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     []
   );
 
+  const oauthLogin = useCallback(
+    async (
+      provider: "google" | "facebook",
+      payload: { code: string; redirect_uri: string }
+    ): Promise<User> => {
+      const res = await apiRequest<AuthResponse>(`/auth/oauth/${provider}`, {
+        method: "POST",
+        skipAuth: true,
+        body: JSON.stringify(payload),
+      });
+      setStoredTokens(res.access_token, res.refresh_token);
+      setUser(res.user);
+      return res.user;
+    },
+    []
+  );
+
   const logout = useCallback(async () => {
     const { refreshToken } = getStoredTokens();
     if (refreshToken) {
@@ -107,7 +128,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, login, register, logout, refreshUser }}
+      value={{ user, loading, login, register, oauthLogin, logout, refreshUser }}
     >
       {children}
     </AuthContext.Provider>

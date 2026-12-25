@@ -39,6 +39,12 @@ class LectureContentType(str, Enum):
     QUIZ = "QUIZ"
 
 
+class CategoryRequestStatus(str, Enum):
+    PENDING = "PENDING"
+    APPROVED = "APPROVED"
+    REJECTED = "REJECTED"
+
+
 class Category(Base):
     __tablename__ = "categories"
 
@@ -191,3 +197,47 @@ class Lecture(Base):
     )
 
     section: Mapped[Section] = relationship("Section", back_populates="lectures")
+
+
+class CategoryRequest(Base):
+    __tablename__ = "category_requests"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    instructor_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), index=True, nullable=False
+    )
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    parent_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("categories.id", ondelete="SET NULL"),
+        index=True,
+        nullable=True,
+    )
+    reason: Mapped[str] = mapped_column(
+        String(500), nullable=False, default="", server_default=""
+    )
+    status: Mapped[CategoryRequestStatus] = mapped_column(
+        SAEnum(CategoryRequestStatus, name="category_request_status"),
+        nullable=False,
+        index=True,
+        default=CategoryRequestStatus.PENDING,
+        server_default=CategoryRequestStatus.PENDING.value,
+    )
+    admin_note: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    created_category_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("categories.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    parent: Mapped[Category | None] = relationship(
+        "Category", foreign_keys=[parent_id]
+    )
+    created_category: Mapped[Category | None] = relationship(
+        "Category", foreign_keys=[created_category_id]
+    )

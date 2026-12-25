@@ -1,11 +1,82 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Hls from "hls.js";
-import { Maximize2, Minimize2, PlayCircle } from "lucide-react";
+import { ExternalLink, Maximize2, Minimize2, PlayCircle, Youtube } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
+
+interface YouTubeEmbedInfo {
+  videoId: string;
+  embedUrl: string;
+  watchUrl: string;
+}
+
+export function parseYouTubeUrl(rawUrl: string | null | undefined): YouTubeEmbedInfo | null {
+  if (!rawUrl) return null;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+
+  try {
+    const parsed = new URL(trimmed);
+    const host = parsed.hostname.replace(/^www\./, "").toLowerCase();
+    let videoId = "";
+    let startSec = 0;
+
+    const rawStart = parsed.searchParams.get("start") || parsed.searchParams.get("t");
+    if (rawStart) {
+      const numeric = parseInt(rawStart.replace(/s$/i, ""), 10);
+      if (!Number.isNaN(numeric) && numeric > 0) {
+        startSec = numeric;
+      }
+    }
+
+    if (host === "youtu.be") {
+      videoId = parsed.pathname.split("/").filter(Boolean)[0] ?? "";
+    } else if (
+      host === "youtube.com" ||
+      host === "m.youtube.com" ||
+      host === "youtube-nocookie.com"
+    ) {
+      if (parsed.pathname === "/watch") {
+        videoId = parsed.searchParams.get("v") ?? "";
+      } else if (
+        parsed.pathname.startsWith("/embed/") ||
+        parsed.pathname.startsWith("/shorts/") ||
+        parsed.pathname.startsWith("/live/")
+      ) {
+        videoId = parsed.pathname.split("/").filter(Boolean)[1] ?? "";
+      }
+    }
+
+    if (!/^[A-Za-z0-9_-]{11}$/.test(videoId)) {
+      return null;
+    }
+
+    const embedParams = new URLSearchParams({
+      rel: "0",
+      modestbranding: "1",
+      playsinline: "1",
+    });
+    if (startSec > 0) {
+      embedParams.set("start", String(startSec));
+    }
+
+    const watchParams = new URLSearchParams({ v: videoId });
+    if (startSec > 0) {
+      watchParams.set("t", `${startSec}s`);
+    }
+
+    return {
+      videoId,
+      embedUrl: `https://www.youtube.com/embed/${videoId}?${embedParams.toString()}`,
+      watchUrl: `https://www.youtube.com/watch?${watchParams.toString()}`,
+    };
+  } catch {
+    return null;
+  }
+}
 
 export function HlsPlayer({
   src,
@@ -30,6 +101,8 @@ export function HlsPlayer({
   const [speed, setSpeed] = useState(1);
   const [streamError, setStreamError] = useState<string | null>(null);
 
+  const youtube = useMemo(() => parseYouTubeUrl(src), [src]);
+
   useEffect(() => {
     heartbeatRef.current = onHeartbeat;
     endedRef.current = onEnded;
@@ -37,6 +110,8 @@ export function HlsPlayer({
 
   useEffect(() => {
     setStreamError(null);
+    if (youtube) return;
+
     const video = videoRef.current;
     if (!video || !src) return;
 
@@ -56,7 +131,7 @@ export function HlsPlayer({
         hls.on(Hls.Events.ERROR, (_evt, data) => {
           if (data.fatal) {
             setStreamError(
-              "HLS stream segments are not hosted for this seeded sample URL. Upload a video in Instructor Studio to stream adaptive HLS."
+              "Unable to load HLS stream segments. Verify MinIO storage or upload a new MP4 in Instructor Studio."
             );
           }
         });
@@ -81,7 +156,7 @@ export function HlsPlayer({
         hls.destroy();
       }
     };
-  }, [src, initialPosition]);
+  }, [src, initialPosition, youtube]);
 
   useEffect(() => {
     if (videoRef.current) {
@@ -96,7 +171,19 @@ export function HlsPlayer({
           theaterMode ? "max-w-full" : "max-w-5xl"
         }`}
       >
-        {!src || streamError ? (
+        {youtube ? (
+          <div className="aspect-video w-full bg-black">
+            <iframe
+              key={youtube.embedUrl}
+              src={youtube.embedUrl}
+              title={title}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              referrerPolicy="strict-origin-when-cross-origin"
+              allowFullScreen
+              className="h-full w-full border-0"
+            />
+          </div>
+        ) : !src || streamError ? (
           <div className="flex aspect-video w-full flex-col items-center justify-center gap-3 bg-[#1C1D1F] px-6 text-center">
             <PlayCircle className="h-14 w-14 text-[var(--udemy-purple)]" />
             <h3 className="text-lg font-bold">{title}</h3>
@@ -130,23 +217,40 @@ export function HlsPlayer({
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#3E4143] bg-[#1C1D1F] px-4 py-2 text-xs">
-          <div className="flex items-center gap-2">
-            <span className="text-neutral-400">Playback Speed:</span>
-            {SPEEDS.map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => setSpeed(s)}
-                className={`px-2 py-1 font-mono font-bold transition-colors ${
-                  speed === s
-                    ? "bg-[var(--udemy-purple)] text-white"
-                    : "bg-[#2D2F31] text-neutral-300 hover:text-white"
-                }`}
+          {youtube ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="inline-flex items-center gap-1.5 font-bold text-neutral-200">
+                <Youtube className="h-4 w-4 text-red-500" />
+                YouTube HD Video Lecture
+              </span>
+              <a
+                href={youtube.watchUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-[#C0C4FC] hover:underline"
               >
-                {s}x
-              </button>
-            ))}
-          </div>
+                Watch on YouTube <ExternalLink className="h-3 w-3" />
+              </a>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              <span className="text-neutral-400">Playback Speed:</span>
+              {SPEEDS.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => setSpeed(s)}
+                  className={`px-2 py-1 font-mono font-bold transition-colors ${
+                    speed === s
+                      ? "bg-[var(--udemy-purple)] text-white"
+                      : "bg-[#2D2F31] text-neutral-300 hover:text-white"
+                  }`}
+                >
+                  {s}x
+                </button>
+              ))}
+            </div>
+          )}
 
           {onToggleTheater ? (
             <Button

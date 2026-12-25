@@ -138,7 +138,7 @@ export default function HomePage() {
           ))}
         </div>
 
-        <div className="mt-6 border border-[var(--udemy-border)] bg-[var(--udemy-surface)] p-6">
+        <div className="mt-6 rounded-2xl border border-[var(--udemy-border)] bg-[var(--udemy-surface)] p-6">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
             <div>
               <h3 className="text-xl font-bold text-[var(--udemy-black)]">

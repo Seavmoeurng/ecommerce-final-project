@@ -1,4 +1,5 @@
 export type UserRole = "STUDENT" | "INSTRUCTOR" | "ADMIN";
+export type AuthProvider = "LOCAL" | "GOOGLE" | "FACEBOOK";
 export type CourseLevel = "BEG" | "INT" | "ADV";
 export type CourseStatus = "DRAFT" | "REV" | "PUB";
 export type LectureContentType = "VID" | "ART" | "QUIZ";
@@ -16,6 +17,8 @@ export interface User {
   email: string;
   full_name: string;
   role: UserRole;
+  auth_provider?: AuthProvider;
+  email_verified?: boolean;
   headline: string | null;
   bio: string | null;
   avatar_url: string | null;
@@ -39,6 +42,22 @@ export interface CategorySummary {
 
 export interface CategoryNode extends CategorySummary {
   children: CategoryNode[];
+}
+
+export type CategoryRequestStatus = "PENDING" | "APPROVED" | "REJECTED";
+
+export interface CategoryProposalItem {
+  id: string;
+  instructor_id: string;
+  instructor: InstructorInfo | null;
+  name: string;
+  parent_id: string | null;
+  parent_name: string | null;
+  reason: string;
+  status: CategoryRequestStatus;
+  admin_note: string | null;
+  created_category_id: string | null;
+  created_at: string;
 }
 
 export interface InstructorInfo {

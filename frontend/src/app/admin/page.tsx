@@ -6,8 +6,11 @@ import {
   CheckCircle,
   DollarSign,
   Eye,
+  FolderPlus,
+  Pencil,
   ShieldAlert,
   ShoppingBag,
+  Trash2,
   XCircle,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -15,30 +18,55 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Tabs } from "@/components/ui/tabs";
 import { useAuth } from "@/contexts/AuthContext";
 import { ApiError, apiRequest } from "@/lib/api";
-import type { AdminDashboard, PendingCourseItem } from "@/lib/types";
+import type {
+  AdminDashboard,
+  CategoryNode,
+  CategoryProposalItem,
+  PendingCourseItem,
+} from "@/lib/types";
 import { formatPrice, levelLabel } from "@/lib/utils";
 
 export default function AdminModerationPage() {
   const { user, loading: authLoading } = useAuth();
 
+  const [activeTab, setActiveTab] = useState("moderation");
   const [dashboard, setDashboard] = useState<AdminDashboard | null>(null);
   const [pending, setPending] = useState<PendingCourseItem[]>([]);
+  const [categories, setCategories] = useState<CategoryNode[]>([]);
+  const [categoryRequests, setCategoryRequests] = useState<CategoryProposalItem[]>([]);
+
   const [previewItem, setPreviewItem] = useState<PendingCourseItem | null>(null);
   const [feedback, setFeedback] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  // Admin Create Category state
+  const [newCatName, setNewCatName] = useState("");
+  const [newCatParentId, setNewCatParentId] = useState("");
+  const [creatingCat, setCreatingCat] = useState(false);
+
+  // Admin Rename Category modal state
+  const [editingCat, setEditingCat] = useState<{ id: string; name: string } | null>(
+    null
+  );
+  const [renameValue, setRenameValue] = useState("");
+
   const loadAdminData = useCallback(async () => {
     try {
-      const [dash, pend] = await Promise.all([
+      const [dash, pend, cats, catReqs] = await Promise.all([
         apiRequest<AdminDashboard>("/admin/dashboard"),
         apiRequest<PendingCourseItem[]>("/admin/courses/pending"),
+        apiRequest<CategoryNode[]>("/categories", { skipAuth: true }),
+        apiRequest<CategoryProposalItem[]>("/admin/category-requests"),
       ]);
       setDashboard(dash);
       setPending(pend);
+      setCategories(cats);
+      setCategoryRequests(catReqs);
     } catch (err) {
       setErrorMsg(
         err instanceof ApiError ? err.detail : "Failed to load admin metrics."
@@ -83,6 +111,110 @@ export default function AdminModerationPage() {
     }
   };
 
+  const handleCreateCategory = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newCatName.trim()) return;
+    setCreatingCat(true);
+    setErrorMsg(null);
+    setStatusMsg(null);
+    try {
+      await apiRequest("/admin/categories", {
+        method: "POST",
+        body: JSON.stringify({
+          name: newCatName.trim(),
+          parent_id: newCatParentId || null,
+        }),
+      });
+      setNewCatName("");
+      setStatusMsg(`Category "${newCatName.trim()}" created and published!`);
+      await loadAdminData();
+    } catch (err) {
+      setErrorMsg(
+        err instanceof ApiError ? err.detail : "Could not create category."
+      );
+    } finally {
+      setCreatingCat(false);
+    }
+  };
+
+  const handleRenameCategory = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingCat || !renameValue.trim()) return;
+    setErrorMsg(null);
+    setStatusMsg(null);
+    try {
+      await apiRequest(`/admin/categories/${editingCat.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ name: renameValue.trim() }),
+      });
+      setEditingCat(null);
+      setRenameValue("");
+      setStatusMsg("Category renamed successfully.");
+      await loadAdminData();
+    } catch (err) {
+      setErrorMsg(
+        err instanceof ApiError ? err.detail : "Could not rename category."
+      );
+    }
+  };
+
+  const handleDeleteCategory = async (catId: string, catName: string) => {
+    setBusyId(catId);
+    setErrorMsg(null);
+    setStatusMsg(null);
+    try {
+      await apiRequest(`/admin/categories/${catId}`, {
+        method: "DELETE",
+      });
+      setStatusMsg(`Deleted category "${catName}".`);
+      await loadAdminData();
+    } catch (err) {
+      setErrorMsg(
+        err instanceof ApiError ? err.detail : "Could not delete category."
+      );
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleReviewCategoryRequest = async (
+    reqId: string,
+    action: "APPROVE" | "REJECT"
+  ) => {
+    setBusyId(reqId);
+    setErrorMsg(null);
+    setStatusMsg(null);
+    try {
+      const reviewed = await apiRequest<CategoryProposalItem>(
+        `/admin/category-requests/${reqId}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({
+            action,
+            admin_note:
+              action === "APPROVE"
+                ? "Approved and added to catalog."
+                : "Please use an existing category or refine topic scope.",
+          }),
+        }
+      );
+      setStatusMsg(
+        action === "APPROVE"
+          ? `Approved & created category "${reviewed.name}"!`
+          : `Declined category request "${reviewed.name}".`
+      );
+      await loadAdminData();
+    } catch (err) {
+      setErrorMsg(
+        err instanceof ApiError
+          ? err.detail
+          : "Could not process category request."
+      );
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   if (authLoading) {
     return <div className="udemy-container py-16 text-sm">Loading...</div>;
   }
@@ -93,7 +225,7 @@ export default function AdminModerationPage() {
         <ShieldAlert className="mx-auto h-12 w-12 text-red-600" />
         <h1 className="mt-3 text-2xl font-bold">Admin Console Access Required</h1>
         <p className="mt-2 text-sm text-[var(--udemy-muted)]">
-          Sign in with an Admin account (admin@udemy-clone.local) to review pending courses and platform revenue.
+          Sign in with an Admin account (admin@udemy-clone.local) to review pending courses, categories, and platform revenue.
         </p>
         <Link href="/login" className="mt-5 inline-block">
           <Button>Log in as Admin</Button>
@@ -102,11 +234,13 @@ export default function AdminModerationPage() {
     );
   }
 
+  const pendingCatReqs = categoryRequests.filter((r) => r.status === "PENDING");
+
   return (
     <div className="udemy-container py-10">
-      <h1 className="text-3xl font-extrabold">Admin Moderation &amp; Revenue</h1>
+      <h1 className="text-3xl font-extrabold">Admin Console</h1>
       <p className="mt-1 text-sm text-[var(--udemy-muted)]">
-        Approve pending courses and monitor real-time platform GMV and instructor revenue split.
+        Moderate courses, manage catalog categories &amp; instructor requests, and monitor real-time platform GMV.
       </p>
 
       {statusMsg ? (
@@ -179,78 +313,369 @@ export default function AdminModerationPage() {
         </Card>
       </div>
 
-      {/* Pending Review Queue */}
-      <section className="mt-10">
-        <h2 className="text-xl font-bold">
-          Pending Course Moderation Queue ({pending.length})
-        </h2>
+      {/* Workspace Tabs */}
+      <Tabs
+        className="mt-8"
+        active={activeTab}
+        onChange={setActiveTab}
+        tabs={[
+          {
+            key: "moderation",
+            label: `Courses & Orders (${pending.length} pending)`,
+          },
+          {
+            key: "categories",
+            label: `Categories & Requests (${pendingCatReqs.length} requests)`,
+          },
+        ]}
+      />
 
-        {pending.length === 0 ? (
-          <div className="mt-4 border border-[var(--udemy-border)] bg-[var(--udemy-surface)] p-8 text-center text-sm text-[var(--udemy-muted)]">
-            All caught up! No courses are currently awaiting review.
-          </div>
-        ) : (
-          <div className="mt-4 space-y-4">
-            {pending.map((item) => (
-              <div
-                key={item.id}
-                className="flex flex-col justify-between gap-4 border border-[var(--udemy-border)] bg-white p-5 sm:flex-row sm:items-center"
-              >
-                <div>
-                  <div className="flex items-center gap-2">
-                    <Badge variant="warning">PENDING REVIEW</Badge>
-                    <span className="text-xs text-[var(--udemy-muted)]">
-                      {item.category.name} • {levelLabel(item.level)}
-                    </span>
+      {activeTab === "moderation" ? (
+        <>
+          {/* Pending Course Review Queue */}
+          <section className="mt-8">
+            <h2 className="text-xl font-bold">
+              Pending Course Moderation Queue ({pending.length})
+            </h2>
+
+            {pending.length === 0 ? (
+              <div className="mt-4 border border-[var(--udemy-border)] bg-[var(--udemy-surface)] p-8 text-center text-sm text-[var(--udemy-muted)]">
+                All caught up! No courses are currently awaiting review.
+              </div>
+            ) : (
+              <div className="mt-4 space-y-4">
+                {pending.map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex flex-col justify-between gap-4 border border-[var(--udemy-border)] bg-white p-5 sm:flex-row sm:items-center"
+                  >
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <Badge variant="warning">PENDING REVIEW</Badge>
+                        <span className="text-xs text-[var(--udemy-muted)]">
+                          {item.category.name} • {levelLabel(item.level)}
+                        </span>
+                      </div>
+                      <h3 className="mt-2 text-lg font-bold">{item.title}</h3>
+                      <p className="mt-1 text-xs text-[var(--udemy-muted)]">
+                        Instructor: <strong>{item.instructor.full_name}</strong> •{" "}
+                        {item.total_sections} sections • {item.total_lectures} lectures •{" "}
+                        {formatPrice(item.price)}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          setPreviewItem(item);
+                          setFeedback("");
+                        }}
+                      >
+                        <Eye className="mr-1.5 h-4 w-4" /> Preview
+                      </Button>
+                      <Button
+                        size="sm"
+                        disabled={busyId === item.id}
+                        onClick={() => void handleReview(item.id, "APPROVE")}
+                      >
+                        <CheckCircle className="mr-1.5 h-4 w-4" /> Approve
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        disabled={busyId === item.id}
+                        onClick={() =>
+                          void handleReview(
+                            item.id,
+                            "REJECT",
+                            "Please expand curriculum and preview video."
+                          )
+                        }
+                      >
+                        <XCircle className="mr-1.5 h-4 w-4" /> Reject
+                      </Button>
+                    </div>
                   </div>
-                  <h3 className="mt-2 text-lg font-bold">{item.title}</h3>
-                  <p className="mt-1 text-xs text-[var(--udemy-muted)]">
-                    Instructor: <strong>{item.instructor.full_name}</strong> •{" "}
-                    {item.total_sections} sections • {item.total_lectures} lectures •{" "}
-                    {formatPrice(item.price)}
-                  </p>
-                </div>
+                ))}
+              </div>
+            )}
+          </section>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => {
-                      setPreviewItem(item);
-                      setFeedback("");
-                    }}
+          {/* Recent Paid Orders */}
+          <section className="mt-10">
+            <h2 className="text-xl font-bold">
+              Recent Orders ({dashboard?.recent_orders.length ?? 0})
+            </h2>
+            {!dashboard || dashboard.recent_orders.length === 0 ? (
+              <div className="mt-4 border border-[var(--udemy-border)] bg-[var(--udemy-surface)] p-8 text-center text-sm text-[var(--udemy-muted)]">
+                No paid orders recorded yet.
+              </div>
+            ) : (
+              <div className="mt-4 overflow-x-auto border border-[var(--udemy-border)] bg-white">
+                <table className="w-full text-left text-sm">
+                  <thead className="border-b border-[var(--udemy-border)] bg-[var(--udemy-surface)] text-xs uppercase text-[var(--udemy-muted)]">
+                    <tr>
+                      <th className="px-4 py-3">Order ID</th>
+                      <th className="px-4 py-3">Courses</th>
+                      <th className="px-4 py-3">Status</th>
+                      <th className="px-4 py-3 text-right">Amount</th>
+                      <th className="px-4 py-3 text-right">Date</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--udemy-border)]">
+                    {dashboard.recent_orders.map((ord) => (
+                      <tr key={ord.id}>
+                        <td className="px-4 py-3 font-mono text-xs text-[var(--udemy-muted)]">
+                          {ord.id.slice(0, 8)}...
+                        </td>
+                        <td className="px-4 py-3">
+                          {ord.items.map((it) => (
+                            <div key={it.id} className="text-xs font-semibold">
+                              {it.course_title}{" "}
+                              {it.coupon_code ? (
+                                <span className="font-mono text-[var(--udemy-purple-deep)]">
+                                  ({it.coupon_code} • {it.instructor_share_pct}% split)
+                                </span>
+                              ) : null}
+                            </div>
+                          ))}
+                        </td>
+                        <td className="px-4 py-3">
+                          <Badge variant={ord.status === "PAID" ? "success" : "warning"}>
+                            {ord.status}
+                          </Badge>
+                        </td>
+                        <td className="px-4 py-3 text-right font-bold">
+                          {formatPrice(ord.total_amount)}
+                        </td>
+                        <td className="px-4 py-3 text-right text-xs text-[var(--udemy-muted)]">
+                          {new Date(ord.created_at).toLocaleDateString()}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        </>
+      ) : (
+        <div className="mt-8 space-y-10">
+          {/* 1. Instructor Category Requests Queue */}
+          <section>
+            <h2 className="text-xl font-bold">
+              Instructor Category Requests ({pendingCatReqs.length} pending)
+            </h2>
+            {pendingCatReqs.length === 0 ? (
+              <div className="mt-4 border border-[var(--udemy-border)] bg-[var(--udemy-surface)] p-6 text-center text-sm text-[var(--udemy-muted)]">
+                No pending category requests from instructors right now.
+              </div>
+            ) : (
+              <div className="mt-4 space-y-3">
+                {pendingCatReqs.map((req) => (
+                  <div
+                    key={req.id}
+                    className="flex flex-col justify-between gap-4 border border-[var(--udemy-border)] bg-white p-5 sm:flex-row sm:items-center"
                   >
-                    <Eye className="mr-1.5 h-4 w-4" /> Preview
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge variant="warning">CATEGORY REQUEST</Badge>
+                        <span className="text-xs text-[var(--udemy-muted)]">
+                          {req.parent_name
+                            ? `Subcategory under "${req.parent_name}"`
+                            : "New Top-Level Parent Category"}
+                        </span>
+                      </div>
+                      <h3 className="mt-1.5 text-lg font-bold">
+                        {req.parent_name ? `${req.parent_name} › ${req.name}` : req.name}
+                      </h3>
+                      <p className="mt-1 text-xs text-[var(--udemy-muted)]">
+                        Requested by{" "}
+                        <strong>{req.instructor?.full_name ?? "Instructor"}</strong>
+                        {req.reason ? ` — "${req.reason}"` : ""}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        size="sm"
+                        disabled={busyId === req.id}
+                        onClick={() =>
+                          void handleReviewCategoryRequest(req.id, "APPROVE")
+                        }
+                      >
+                        <CheckCircle className="mr-1.5 h-4 w-4" /> Approve &amp; Create
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        disabled={busyId === req.id}
+                        onClick={() =>
+                          void handleReviewCategoryRequest(req.id, "REJECT")
+                        }
+                      >
+                        <XCircle className="mr-1.5 h-4 w-4" /> Decline
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* 2. Create Category + Live Category Tree */}
+          <div className="grid gap-8 lg:grid-cols-12">
+            <div className="lg:col-span-5">
+              <div className="border border-[var(--udemy-border)] bg-white p-5">
+                <h2 className="flex items-center gap-2 text-lg font-bold">
+                  <FolderPlus className="h-5 w-5 text-[var(--udemy-purple)]" />
+                  Create Category or Subcategory
+                </h2>
+                <p className="mt-1 text-xs text-[var(--udemy-muted)]">
+                  Add a new top-level navbar category or a subcategory under an existing parent.
+                </p>
+                <form onSubmit={handleCreateCategory} className="mt-4 space-y-3">
+                  <div>
+                    <label className="mb-1 block text-xs font-bold uppercase">
+                      Placement
+                    </label>
+                    <select
+                      value={newCatParentId}
+                      onChange={(e) => setNewCatParentId(e.target.value)}
+                      className="h-11 w-full border border-[var(--udemy-black)] bg-white px-3 text-sm"
+                    >
+                      <option value="">Top-Level Parent Category</option>
+                      {categories.map((parent) => (
+                        <option key={parent.id} value={parent.id}>
+                          Subcategory under: {parent.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-bold uppercase">
+                      Category Name
+                    </label>
+                    <Input
+                      required
+                      minLength={2}
+                      maxLength={120}
+                      value={newCatName}
+                      onChange={(e) => setNewCatName(e.target.value)}
+                      placeholder="e.g. Cybersecurity or Flutter & Dart"
+                    />
+                  </div>
+                  <Button type="submit" className="w-full" disabled={creatingCat}>
+                    {creatingCat ? "Creating..." : "Create Category"}
                   </Button>
-                  <Button
-                    size="sm"
-                    disabled={busyId === item.id}
-                    onClick={() => void handleReview(item.id, "APPROVE")}
-                  >
-                    <CheckCircle className="mr-1.5 h-4 w-4" /> Approve
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="destructive"
-                    disabled={busyId === item.id}
-                    onClick={() =>
-                      void handleReview(
-                        item.id,
-                        "REJECT",
-                        "Please expand curriculum and preview video."
-                      )
-                    }
-                  >
-                    <XCircle className="mr-1.5 h-4 w-4" /> Reject
-                  </Button>
+                </form>
+              </div>
+            </div>
+
+            <div className="lg:col-span-7">
+              <div className="border border-[var(--udemy-border)] bg-white p-5">
+                <h2 className="text-lg font-bold">
+                  Catalog Category Tree ({categories.length} top-level)
+                </h2>
+                <div className="mt-4 space-y-3">
+                  {categories.map((parent) => (
+                    <div
+                      key={parent.id}
+                      className="border border-[var(--udemy-border)] bg-[var(--udemy-surface)] p-4"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <span className="text-sm font-extrabold text-[var(--udemy-black)]">
+                            {parent.name}
+                          </span>
+                          <span className="ml-2 font-mono text-xs text-[var(--udemy-muted)]">
+                            /{parent.slug}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingCat({ id: parent.id, name: parent.name });
+                              setRenameValue(parent.name);
+                            }}
+                            title="Rename category"
+                            className="border border-[var(--udemy-border)] bg-white p-1.5 text-[var(--udemy-black)] hover:border-[var(--udemy-black)]"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busyId === parent.id}
+                            onClick={() =>
+                              void handleDeleteCategory(parent.id, parent.name)
+                            }
+                            title="Delete category (only if empty)"
+                            className="border border-[var(--udemy-border)] bg-white p-1.5 text-red-600 hover:border-red-600"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {parent.children.length > 0 ? (
+                        <ul className="mt-3 divide-y divide-[var(--udemy-border)] border border-[var(--udemy-border)] bg-white">
+                          {parent.children.map((sub) => (
+                            <li
+                              key={sub.id}
+                              className="flex items-center justify-between gap-2 px-3 py-2 text-xs"
+                            >
+                              <div>
+                                <span className="font-semibold text-[var(--udemy-black)]">
+                                  {sub.name}
+                                </span>
+                                <span className="ml-2 font-mono text-[var(--udemy-muted)]">
+                                  /{sub.slug}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditingCat({ id: sub.id, name: sub.name });
+                                    setRenameValue(sub.name);
+                                  }}
+                                  title="Rename subcategory"
+                                  className="p-1 text-[var(--udemy-muted)] hover:text-[var(--udemy-black)]"
+                                >
+                                  <Pencil className="h-3.5 w-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={busyId === sub.id}
+                                  onClick={() =>
+                                    void handleDeleteCategory(sub.id, sub.name)
+                                  }
+                                  title="Delete subcategory"
+                                  className="p-1 text-[var(--udemy-muted)] hover:text-red-600"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="mt-2 text-xs text-[var(--udemy-muted)]">
+                          No subcategories yet.
+                        </p>
+                      )}
+                    </div>
+                  ))}
                 </div>
               </div>
-            ))}
+            </div>
           </div>
-        )}
-      </section>
+        </div>
+      )}
 
-      {/* Preview & Custom Feedback Modal */}
+      {/* Course Preview & Custom Feedback Modal */}
       <Dialog
         open={previewItem !== null}
         onClose={() => setPreviewItem(null)}
@@ -308,6 +733,38 @@ export default function AdminModerationPage() {
             </div>
           </div>
         ) : null}
+      </Dialog>
+
+      {/* Rename Category Modal */}
+      <Dialog
+        open={editingCat !== null}
+        onClose={() => setEditingCat(null)}
+        title={editingCat ? `Rename "${editingCat.name}"` : "Rename Category"}
+      >
+        <form onSubmit={handleRenameCategory} className="space-y-4 text-sm">
+          <div>
+            <label className="mb-1 block text-xs font-bold uppercase">
+              New Category Name
+            </label>
+            <Input
+              required
+              minLength={2}
+              maxLength={120}
+              value={renameValue}
+              onChange={(e) => setRenameValue(e.target.value)}
+            />
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setEditingCat(null)}
+            >
+              Cancel
+            </Button>
+            <Button type="submit">Save Name</Button>
+          </div>
+        </form>
       </Dialog>
     </div>
   );

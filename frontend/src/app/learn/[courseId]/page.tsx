@@ -8,6 +8,9 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Download,
+  ExternalLink,
+  FileDown,
   FileText,
   HelpCircle,
   MessageSquare,
@@ -33,6 +36,127 @@ import type {
 } from "@/lib/types";
 import { formatDuration } from "@/lib/utils";
 
+const MINIO_PUBLIC_URL = (
+  process.env.NEXT_PUBLIC_MINIO_URL ?? "http://localhost:9000"
+).replace(/\/+$/, "");
+
+const COURSE_RESOURCES: Record<
+  string,
+  {
+    pdfTitle: string;
+    pdfSummary: string;
+    externalLinks: { label: string; url: string }[];
+  }
+> = {
+  "nextjs-14-app-router-fullstack": {
+    pdfTitle: "Next.js App Router Architecture & Caching Handbook (PDF)",
+    pdfSummary:
+      "Complete reference covering RSC vs Client boundaries, the 4 Next.js caching layers, Server Actions validation, and standalone Docker deployment.",
+    externalLinks: [
+      { label: "Official Next.js App Router Docs", url: "https://nextjs.org/docs/app" },
+      { label: "React Server Components Spec", url: "https://react.dev/reference/rsc/server-components" },
+    ],
+  },
+  "microservices-with-go-grpc": {
+    pdfTitle: "Go Microservices, Protobuf & RabbitMQ Playbook (PDF)",
+    pdfSummary:
+      "Production patterns for proto3 service contracts, gRPC interceptors, durable RabbitMQ topic exchanges, dead-letter queues, and transactional outbox.",
+    externalLinks: [
+      { label: "gRPC Go Quickstart & Docs", url: "https://grpc.io/docs/languages/go/" },
+      { label: "RabbitMQ Topic Exchange Tutorial (Go)", url: "https://www.rabbitmq.com/tutorials/tutorial-five-go" },
+    ],
+  },
+  "aws-cloud-solutions-architect": {
+    pdfTitle: "AWS Solutions Architect SAA-C03 Study Guide & Cheat Sheet (PDF)",
+    pdfSummary:
+      "Multi-AZ VPC subnetting diagrams, NAT Gateway routing, IAM least-privilege policies, S3 pre-signed URL security, and Well-Architected pillars.",
+    externalLinks: [
+      { label: "AWS Well-Architected Framework", url: "https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html" },
+      { label: "Amazon S3 Pre-signed URLs Guide", url: "https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html" },
+    ],
+  },
+  "python-ai-llm-engineering": {
+    pdfTitle: "Python RAG & FastAPI LLM Engineering Reference Guide (PDF)",
+    pdfSummary:
+      "Chunking heuristics, vector + lexical hybrid search, query rewriting (HyDE / Multi-Query), faithfulness evaluation metrics, and async FastAPI streaming.",
+    externalLinks: [
+      { label: "FastAPI Official Documentation", url: "https://fastapi.tiangolo.com/" },
+      { label: "LangChain RAG From Scratch Repo", url: "https://github.com/langchain-ai/rag-from-scratch" },
+    ],
+  },
+  "docker-kubernetes-production": {
+    pdfTitle: "Docker Hardening & Kubernetes Production Cheat Sheet (PDF)",
+    pdfSummary:
+      "Multi-stage Dockerfile templates, non-root containers, healthchecks, Kubernetes Deployment/Service/Ingress YAML specs, probes, and HPA autoscaling.",
+    externalLinks: [
+      { label: "Dockerfile Best Practices", url: "https://docs.docker.com/build/building/best-practices/" },
+      { label: "Kubernetes Official Concepts Guide", url: "https://kubernetes.io/docs/concepts/" },
+    ],
+  },
+  "system-design-distributed-caching": {
+    pdfTitle: "Large-Scale System Design & Distributed Caching Blueprint (PDF)",
+    pdfSummary:
+      "Back-of-the-envelope capacity formulas, consistent hashing rings, Redis cache-aside vs write-through, stampede locking, and adaptive HLS video pipelines.",
+    externalLinks: [
+      { label: "Redis Caching Patterns", url: "https://redis.io/solutions/caching/" },
+      { label: "RFC 8216 — HTTP Live Streaming (HLS)", url: "https://datatracker.ietf.org/doc/html/rfc8216" },
+    ],
+  },
+};
+
+function FormattedArticle({ content }: { content: string }) {
+  const blocks = content.split(/(```[\s\S]*?```)/g);
+  return (
+    <div className="space-y-3 text-sm leading-relaxed text-[var(--udemy-black)]">
+      {blocks.map((block, idx) => {
+        if (block.startsWith("```") && block.endsWith("```")) {
+          const lines = block.slice(3, -3).split("\n");
+          const code = lines.slice(1).join("\n").trim();
+          return (
+            <pre
+              key={idx}
+              className="overflow-x-auto border border-[#3E4143] bg-[#1C1D1F] p-4 font-mono text-xs text-neutral-100"
+            >
+              <code>{code || block.slice(3, -3)}</code>
+            </pre>
+          );
+        }
+        return block
+          .split("\n")
+          .map((line, lIdx) => {
+            const trimmed = line.trim();
+            if (!trimmed) return null;
+            if (trimmed.startsWith("# ")) {
+              return (
+                <h3 key={`${idx}-${lIdx}`} className="pt-2 text-xl font-extrabold">
+                  {trimmed.slice(2)}
+                </h3>
+              );
+            }
+            if (trimmed.startsWith("## ")) {
+              return (
+                <h4
+                  key={`${idx}-${lIdx}`}
+                  className="pt-2 text-base font-bold text-[var(--udemy-purple-deep)]"
+                >
+                  {trimmed.slice(3)}
+                </h4>
+              );
+            }
+            if (trimmed.startsWith("- ")) {
+              return (
+                <p key={`${idx}-${lIdx}`} className="pl-4">
+                  • {trimmed.slice(2)}
+                </p>
+              );
+            }
+            return <p key={`${idx}-${lIdx}`}>{trimmed}</p>;
+          });
+      })}
+    </div>
+  );
+}
+
 export default function LearnCoursePage() {
   const params = useParams<{ courseId: string }>();
   const courseId = params?.courseId ?? "";
@@ -56,11 +180,13 @@ export default function LearnCoursePage() {
   const [qaTree, setQaTree] = useState<QAThreadNode[]>([]);
   const [questionText, setQuestionText] = useState("");
   const [replyTexts, setReplyTexts] = useState<Record<string, string>>({});
+  const [qaError, setQaError] = useState<string | null>(null);
 
   // Review state
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewComment, setReviewComment] = useState("");
   const [reviewSaved, setReviewSaved] = useState<string | null>(null);
+  const [reviewError, setReviewError] = useState<string | null>(null);
 
   const loadLearn = useCallback(async () => {
     if (!courseId) return;
@@ -195,45 +321,62 @@ export default function LearnCoursePage() {
   const handleAskQuestion = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeLecture || !questionText.trim()) return;
-    const created = await apiRequest<QAThreadNode>(
-      `/lectures/${activeLecture.id}/qa`,
-      {
-        method: "POST",
-        body: JSON.stringify({ body: questionText.trim() }),
-      }
-    );
-    setQaTree((prev) => [...prev, created]);
-    setQuestionText("");
+    setQaError(null);
+    try {
+      const created = await apiRequest<QAThreadNode>(
+        `/lectures/${activeLecture.id}/qa`,
+        {
+          method: "POST",
+          body: JSON.stringify({ body: questionText.trim() }),
+        }
+      );
+      setQaTree((prev) => [...prev, created]);
+      setQuestionText("");
+    } catch (err) {
+      setQaError(err instanceof ApiError ? err.detail : "Could not post your question.");
+    }
   };
 
   const handleReply = async (parentId: string) => {
     if (!activeLecture) return;
     const text = (replyTexts[parentId] ?? "").trim();
     if (!text) return;
-    const reply = await apiRequest<QAThreadNode>(
-      `/lectures/${activeLecture.id}/qa`,
-      {
-        method: "POST",
-        body: JSON.stringify({ body: text, parent_id: parentId }),
-      }
-    );
-    setQaTree((prev) =>
-      prev.map((q) =>
-        q.id === parentId ? { ...q, replies: [...q.replies, reply] } : q
-      )
-    );
-    setReplyTexts((prev) => ({ ...prev, [parentId]: "" }));
+    setQaError(null);
+    try {
+      const reply = await apiRequest<QAThreadNode>(
+        `/lectures/${activeLecture.id}/qa`,
+        {
+          method: "POST",
+          body: JSON.stringify({ body: text, parent_id: parentId }),
+        }
+      );
+      setQaTree((prev) =>
+        prev.map((q) =>
+          q.id === parentId ? { ...q, replies: [...q.replies, reply] } : q
+        )
+      );
+      setReplyTexts((prev) => ({ ...prev, [parentId]: "" }));
+    } catch (err) {
+      setQaError(err instanceof ApiError ? err.detail : "Could not post your reply.");
+    }
   };
 
   const handleSubmitReview = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!data) return;
     setReviewSaved(null);
-    await apiRequest<ReviewItem>(`/courses/${data.course_id}/reviews`, {
-      method: "POST",
-      body: JSON.stringify({ rating: reviewRating, comment: reviewComment }),
-    });
-    setReviewSaved("Your review was saved and published!");
+    setReviewError(null);
+    try {
+      await apiRequest<ReviewItem>(`/courses/${data.course_id}/reviews`, {
+        method: "POST",
+        body: JSON.stringify({ rating: reviewRating, comment: reviewComment }),
+      });
+      setReviewSaved("Your review was saved and published!");
+    } catch (err) {
+      setReviewError(
+        err instanceof ApiError ? err.detail : "Could not submit your review."
+      );
+    }
   };
 
   if (!user) {
@@ -373,11 +516,13 @@ export default function LearnCoursePage() {
                 <div className="border-b border-[var(--udemy-border)] bg-[var(--udemy-surface)] p-8">
                   <div className="mx-auto max-w-3xl border border-[var(--udemy-border)] bg-white p-6">
                     <Badge variant="purple" className="mb-3">
-                      Article Lecture
+                      Article &amp; Lab Guide
                     </Badge>
                     <h2 className="text-2xl font-bold">{activeLecture.title}</h2>
-                    <div className="mt-4 whitespace-pre-line text-sm leading-relaxed text-[var(--udemy-black)]">
-                      {activeLecture.article_content ?? "No article body provided."}
+                    <div className="mt-4">
+                      <FormattedArticle
+                        content={activeLecture.article_content ?? "No article body provided."}
+                      />
                     </div>
                   </div>
                 </div>
@@ -390,9 +535,15 @@ export default function LearnCoursePage() {
                       </Badge>
                       <h2 className="text-2xl font-bold">{activeLecture.title}</h2>
                     </div>
-                    <Button onClick={() => setBottomTab("quiz")}>
-                      Open Quiz Runner <ChevronRight className="ml-1 h-4 w-4" />
-                    </Button>
+                    {activeLecture.quiz ? (
+                      <Button onClick={() => setBottomTab("quiz")}>
+                        Open Quiz Runner <ChevronRight className="ml-1 h-4 w-4" />
+                      </Button>
+                    ) : (
+                      <span className="text-xs text-neutral-300">
+                        Quiz questions have not been added by the instructor yet.
+                      </span>
+                    )}
                   </div>
                 </div>
               )}
@@ -432,6 +583,7 @@ export default function LearnCoursePage() {
                   onChange={setBottomTab}
                   tabs={[
                     { key: "overview", label: "Overview" },
+                    { key: "resources", label: "Resources & PDF" },
                     { key: "qa", label: `Q&A (${qaTree.length})` },
                     ...(activeLecture.quiz
                       ? [{ key: "quiz", label: "Quiz" }]
@@ -442,11 +594,39 @@ export default function LearnCoursePage() {
 
                 <div className="mt-6">
                   {bottomTab === "overview" ? (
-                    <div className="space-y-3">
-                      <h3 className="text-lg font-bold">{activeLecture.title}</h3>
-                      <p className="text-sm text-[var(--udemy-muted)]">
-                        Course: {data.course_title} • Progress: {data.progress_pct}%
-                      </p>
+                    <div className="space-y-4">
+                      <div>
+                        <h3 className="text-lg font-bold">{activeLecture.title}</h3>
+                        <p className="mt-1 text-sm text-[var(--udemy-muted)]">
+                          Course: {data.course_title} • Progress: {Math.round(data.progress_pct)}%
+                        </p>
+                      </div>
+
+                      {COURSE_RESOURCES[data.course_slug] ? (
+                        <div className="flex flex-wrap items-center justify-between gap-4 border border-[var(--udemy-border)] bg-[var(--udemy-surface)] p-4">
+                          <div className="flex items-start gap-3">
+                            <FileDown className="mt-0.5 h-5 w-5 shrink-0 text-[var(--udemy-purple)]" />
+                            <div>
+                              <p className="text-sm font-bold">
+                                {COURSE_RESOURCES[data.course_slug].pdfTitle}
+                              </p>
+                              <p className="mt-0.5 text-xs text-[var(--udemy-muted)]">
+                                {COURSE_RESOURCES[data.course_slug].pdfSummary}
+                              </p>
+                            </div>
+                          </div>
+                          <a
+                            href={`${MINIO_PUBLIC_URL}/thumbnails/resources/${data.course_slug}-guide.pdf`}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            <Button size="sm" variant="outline">
+                              <Download className="mr-1.5 h-3.5 w-3.5" /> Download PDF
+                            </Button>
+                          </a>
+                        </div>
+                      ) : null}
+
                       {data.certificate ? (
                         <div className="border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-900">
                           Course completed! Certificate code:{" "}
@@ -461,8 +641,71 @@ export default function LearnCoursePage() {
                     </div>
                   ) : null}
 
+                  {bottomTab === "resources" ? (
+                    <div className="space-y-4">
+                      {COURSE_RESOURCES[data.course_slug] ? (
+                        <>
+                          <div className="border border-[var(--udemy-border)] bg-white p-5">
+                            <div className="flex flex-wrap items-center justify-between gap-4">
+                              <div>
+                                <Badge variant="purple" className="mb-2">
+                                  Downloadable Study Guide
+                                </Badge>
+                                <h4 className="text-base font-bold">
+                                  {COURSE_RESOURCES[data.course_slug].pdfTitle}
+                                </h4>
+                                <p className="mt-1 text-sm text-[var(--udemy-muted)]">
+                                  {COURSE_RESOURCES[data.course_slug].pdfSummary}
+                                </p>
+                              </div>
+                              <a
+                                href={`${MINIO_PUBLIC_URL}/thumbnails/resources/${data.course_slug}-guide.pdf`}
+                                target="_blank"
+                                rel="noreferrer"
+                              >
+                                <Button>
+                                  <Download className="mr-2 h-4 w-4" /> Download Course PDF
+                                </Button>
+                              </a>
+                            </div>
+                          </div>
+
+                          <div className="border border-[var(--udemy-border)] bg-[var(--udemy-surface)] p-5">
+                            <h4 className="text-sm font-bold uppercase tracking-wide text-[var(--udemy-black)]">
+                              Official Companion Documentation &amp; Repos
+                            </h4>
+                            <ul className="mt-3 space-y-2 text-sm">
+                              {COURSE_RESOURCES[data.course_slug].externalLinks.map((lnk) => (
+                                <li key={lnk.url}>
+                                  <a
+                                    href={lnk.url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="inline-flex items-center gap-1.5 font-semibold text-[var(--udemy-purple-deep)] hover:underline"
+                                  >
+                                    <ExternalLink className="h-3.5 w-3.5" />
+                                    {lnk.label}
+                                  </a>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        </>
+                      ) : (
+                        <p className="text-sm text-[var(--udemy-muted)]">
+                          Check the lecture articles and Q&amp;A tab for supplementary notes and code snippets.
+                        </p>
+                      )}
+                    </div>
+                  ) : null}
+
                   {bottomTab === "qa" ? (
                     <div className="space-y-6">
+                      {qaError ? (
+                        <div className="border border-red-300 bg-red-50 p-3 text-xs font-semibold text-red-700">
+                          {qaError}
+                        </div>
+                      ) : null}
                       <form onSubmit={handleAskQuestion} className="flex gap-2">
                         <Input
                           value={questionText}
@@ -627,6 +870,11 @@ export default function LearnCoursePage() {
                       {reviewSaved ? (
                         <p className="text-sm font-bold text-emerald-700">
                           {reviewSaved}
+                        </p>
+                      ) : null}
+                      {reviewError ? (
+                        <p className="text-sm font-bold text-red-600">
+                          {reviewError}
                         </p>
                       ) : null}
                     </form>

@@ -31,7 +31,7 @@ docker compose up --build -d --wait
 - **Web App**: http://localhost:3000
 - **API Gateway**: http://localhost:8000/api/v1 (Health: http://localhost:8000/health)
 - **MinIO Console**: http://localhost:9001 (`minioadmin` / `minioadmin123`)
-- **RabbitMQ Management**: http://localhost:15672 (`udemy` / `udemy_mq_pass`)
+- **RabbitMQ Management**: http://localhost:15672 (`udemy_mq` / `udemy_mq_pass`)
 
 ### Seeded Accounts & Coupons
 

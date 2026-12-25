@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   DollarSign,
   Film,
+  FolderPlus,
   Plus,
   Send,
   UploadCloud,
@@ -16,12 +17,14 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { useAuth } from "@/contexts/AuthContext";
 import { ApiError, apiRequest, uploadFileToPresignedUrl } from "@/lib/api";
 import type {
   CategoryNode,
+  CategoryProposalItem,
   CourseDetail,
   CourseLevel,
   CourseListItem,
@@ -55,49 +58,77 @@ export default function InstructorStudioPage() {
   const [lecType, setLecType] = useState<LectureContentType>("VID");
   const [lecArticle, setLecArticle] = useState("");
   const [lecPreview, setLecPreview] = useState(true);
+  const [quizPassingScore, setQuizPassingScore] = useState(70);
+  const [quizQuestions, setQuizQuestions] = useState<
+    { question: string; options: [string, string, string, string]; correct_index: number }[]
+  >([
+    {
+      question: "",
+      options: ["", "", "", ""],
+      correct_index: 0,
+    },
+  ]);
 
-  // Direct MinIO MP4 Upload
+  // Direct MinIO MP4 Upload or YouTube Video URL
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploadPct, setUploadPct] = useState(0);
   const [uploading, setUploading] = useState(false);
   const [uploadedMediaId, setUploadedMediaId] = useState<string | null>(null);
+  const [youtubeVideoUrl, setYoutubeVideoUrl] = useState("");
+
+  // Category request modal & history
+  const [categoryRequests, setCategoryRequests] = useState<CategoryProposalItem[]>([]);
+  const [catModalOpen, setCatModalOpen] = useState(false);
+  const [reqCatName, setReqCatName] = useState("");
+  const [reqParentId, setReqParentId] = useState("");
+  const [reqReason, setReqReason] = useState("");
+  const [submittingCatReq, setSubmittingCatReq] = useState(false);
+  const [editCourseCatId, setEditCourseCatId] = useState("");
+
+  const loadCategories = useCallback(async () => {
+    const cats = await apiRequest<CategoryNode[]>("/categories", { skipAuth: true });
+    setCategories(cats);
+    const firstLeaf = cats[0]?.children[0]?.id ?? cats[0]?.id ?? "";
+    setCategoryId((prev) => prev || firstLeaf);
+  }, []);
 
   const loadCourses = useCallback(async () => {
     const list = await apiRequest<CourseListItem[]>("/instructor/courses");
     setCourses(list);
   }, []);
 
-  useEffect(() => {
-    apiRequest<CategoryNode[]>("/categories", { skipAuth: true })
-      .then((cats) => {
-        setCategories(cats);
-        const firstLeaf = cats[0]?.children[0]?.id ?? cats[0]?.id ?? "";
-        setCategoryId((prev) => prev || firstLeaf);
-      })
-      .catch(() => {});
+  const loadCategoryRequests = useCallback(async () => {
+    try {
+      const reqs = await apiRequest<CategoryProposalItem[]>(
+        "/instructor/category-requests"
+      );
+      setCategoryRequests(reqs);
+    } catch {
+      // ignore
+    }
   }, []);
+
+  useEffect(() => {
+    void loadCategories().catch(() => {});
+  }, [loadCategories]);
 
   useEffect(() => {
     if (user?.role === "INSTRUCTOR") {
       void loadCourses();
+      void loadCategoryRequests();
     }
-  }, [user, loadCourses]);
+  }, [user, loadCourses, loadCategoryRequests]);
 
   const selectCourseForEditing = async (c: CourseListItem) => {
     setErrorMsg(null);
     setStatusMsg(null);
     try {
-      const detail = await apiRequest<CourseDetail>(`/courses/${c.slug}`);
+      const detail = await apiRequest<CourseDetail>(`/instructor/courses/${c.id}`);
       setSelectedCourse(detail);
+      setEditCourseCatId(detail.category_id);
       if (detail.sections.length > 0) setActiveSectionId(detail.sections[0].id);
-    } catch {
-      // Draft/REV courses are loaded via PATCH/internal fallback:
-      const updated = await apiRequest<CourseDetail>(`/instructor/courses/${c.id}`, {
-        method: "PATCH",
-        body: JSON.stringify({}),
-      });
-      setSelectedCourse(updated);
-      if (updated.sections.length > 0) setActiveSectionId(updated.sections[0].id);
+    } catch (err) {
+      setErrorMsg(err instanceof ApiError ? err.detail : "Could not load course details.");
     }
   };
 
@@ -120,6 +151,7 @@ export default function InstructorStudioPage() {
       setTitle("");
       setSubtitle("");
       setSelectedCourse(created);
+      setEditCourseCatId(created.category_id);
       await loadCourses();
       setStatusMsg(`Created draft "${created.title}". Add sections & lectures below.`);
     } catch (err) {
@@ -200,8 +232,19 @@ export default function InstructorStudioPage() {
     e.preventDefault();
     if (!selectedCourse || !activeSectionId || !lecTitle.trim()) return;
     setErrorMsg(null);
+
+    if (lecType === "QUIZ") {
+      const validQuestions = quizQuestions.filter(
+        (q) => q.question.trim() && q.options.filter((o) => o.trim()).length >= 2
+      );
+      if (validQuestions.length === 0) {
+        setErrorMsg("Add at least one quiz question with at least two answer options.");
+        return;
+      }
+    }
+
     try {
-      const lec = await apiRequest(
+      const lec = await apiRequest<Section["lectures"][number]>(
         `/instructor/sections/${activeSectionId}/lectures`,
         {
           method: "POST",
@@ -209,31 +252,119 @@ export default function InstructorStudioPage() {
             title: lecTitle.trim(),
             content_type: lecType,
             article_content: lecType === "ART" ? lecArticle : null,
-            media_id: lecType === "VID" ? uploadedMediaId : null,
+            media_id: lecType === "VID" && !youtubeVideoUrl.trim() ? uploadedMediaId : null,
+            video_hls_url:
+              lecType === "VID" && youtubeVideoUrl.trim()
+                ? youtubeVideoUrl.trim()
+                : null,
             is_free_preview: lecPreview,
           }),
         }
       );
+
+      if (lecType === "QUIZ") {
+        const payloadQuestions = quizQuestions
+          .filter((q) => q.question.trim())
+          .map((q, idx) => {
+            const cleanedOptions = q.options.map((o) => o.trim()).filter(Boolean);
+            return {
+              id: `q${idx + 1}`,
+              question: q.question.trim(),
+              options: cleanedOptions,
+              correct_index: Math.min(q.correct_index, Math.max(0, cleanedOptions.length - 1)),
+            };
+          });
+        await apiRequest(`/lectures/${lec.id}/quiz`, {
+          method: "PUT",
+          body: JSON.stringify({
+            passing_score: quizPassingScore,
+            questions_payload: payloadQuestions,
+          }),
+        });
+      }
+
       setLecTitle("");
       setLecArticle("");
       setUploadedMediaId(null);
+      setYoutubeVideoUrl("");
       setSelectedFile(null);
       setUploadPct(0);
+      setQuizQuestions([{ question: "", options: ["", "", "", ""], correct_index: 0 }]);
       setSelectedCourse((prev) =>
         prev
           ? {
               ...prev,
               sections: prev.sections.map((s) =>
                 s.id === activeSectionId
-                  ? { ...s, lectures: [...s.lectures, lec as Section["lectures"][number]] }
+                  ? { ...s, lectures: [...s.lectures, lec] }
                   : s
               ),
             }
           : prev
       );
-      setStatusMsg("Lecture attached to section.");
+      setStatusMsg(
+        lecType === "QUIZ"
+          ? "Quiz lecture and questions attached to section."
+          : "Lecture attached to section."
+      );
     } catch (err) {
       setErrorMsg(err instanceof ApiError ? err.detail : "Failed to add lecture.");
+    }
+  };
+
+  const handleRequestCategory = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reqCatName.trim()) return;
+    setSubmittingCatReq(true);
+    setErrorMsg(null);
+    setStatusMsg(null);
+    try {
+      await apiRequest<CategoryProposalItem>("/instructor/category-requests", {
+        method: "POST",
+        body: JSON.stringify({
+          name: reqCatName.trim(),
+          parent_id: reqParentId || null,
+          reason: reqReason.trim(),
+        }),
+      });
+      setReqCatName("");
+      setReqParentId("");
+      setReqReason("");
+      setCatModalOpen(false);
+      await loadCategoryRequests();
+      setStatusMsg(
+        "Category request sent to Admin! You can start drafting your course now and switch its category once approved."
+      );
+    } catch (err) {
+      setErrorMsg(
+        err instanceof ApiError ? err.detail : "Could not submit category request."
+      );
+    } finally {
+      setSubmittingCatReq(false);
+    }
+  };
+
+  const handleUpdateCourseCategory = async () => {
+    if (!selectedCourse || !editCourseCatId || editCourseCatId === selectedCourse.category_id) {
+      return;
+    }
+    setErrorMsg(null);
+    setStatusMsg(null);
+    try {
+      const updated = await apiRequest<CourseDetail>(
+        `/instructor/courses/${selectedCourse.id}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({ category_id: editCourseCatId }),
+        }
+      );
+      setSelectedCourse(updated);
+      await loadCourses();
+      setStatusMsg(`Updated course category to "${updated.category.name}".`);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof ApiError ? err.detail : "Could not update course category."
+      );
     }
   };
 
@@ -373,6 +504,7 @@ export default function InstructorStudioPage() {
                 >
                   {categories.map((p) => (
                     <optgroup key={p.id} label={p.name}>
+                      <option value={p.id}>{p.name} (General)</option>
                       {p.children.map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.name}
@@ -390,6 +522,18 @@ export default function InstructorStudioPage() {
                   <option value="INT">Intermediate</option>
                   <option value="ADV">Expert</option>
                 </select>
+              </div>
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-[var(--udemy-muted)]">
+                  Don&apos;t see a matching category?
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setCatModalOpen(true)}
+                  className="inline-flex items-center gap-1 font-bold text-[var(--udemy-purple-deep)] hover:underline"
+                >
+                  <FolderPlus className="h-3.5 w-3.5" /> Request new category
+                </button>
               </div>
               <Input
                 type="number"
@@ -441,6 +585,51 @@ export default function InstructorStudioPage() {
               ))}
             </ul>
           </div>
+
+          {categoryRequests.length > 0 ? (
+            <div className="border border-[var(--udemy-border)] bg-white p-5">
+              <div className="flex items-center justify-between">
+                <h2 className="text-base font-bold">My Category Requests</h2>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void loadCategories();
+                    void loadCategoryRequests();
+                  }}
+                  className="text-xs font-bold text-[var(--udemy-purple-deep)] hover:underline"
+                >
+                  Refresh
+                </button>
+              </div>
+              <ul className="mt-3 divide-y divide-[var(--udemy-border)] text-xs">
+                {categoryRequests.map((req) => (
+                  <li key={req.id} className="py-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-[var(--udemy-black)]">
+                        {req.parent_name ? `${req.parent_name} › ${req.name}` : req.name}
+                      </span>
+                      <Badge
+                        variant={
+                          req.status === "APPROVED"
+                            ? "success"
+                            : req.status === "PENDING"
+                              ? "warning"
+                              : "outline"
+                        }
+                      >
+                        {req.status}
+                      </Badge>
+                    </div>
+                    {req.admin_note ? (
+                      <p className="mt-1 text-[var(--udemy-muted)]">
+                        Admin note: {req.admin_note}
+                      </p>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </div>
 
         {/* Right: Curriculum & MinIO Video Uploader */}
@@ -479,6 +668,40 @@ export default function InstructorStudioPage() {
                     <Send className="mr-1.5 h-4 w-4" /> Submit for Review
                   </Button>
                 ) : null}
+              </div>
+
+              {/* Course Category Switcher */}
+              <div className="flex flex-wrap items-center justify-between gap-3 border border-[var(--udemy-border)] bg-[var(--udemy-surface)] p-3 text-xs">
+                <span className="font-bold text-[var(--udemy-black)]">
+                  Course Category:
+                </span>
+                <div className="flex flex-1 flex-wrap items-center justify-end gap-2">
+                  <select
+                    value={editCourseCatId}
+                    onChange={(e) => setEditCourseCatId(e.target.value)}
+                    className="h-9 border border-[var(--udemy-black)] bg-white px-2 text-xs font-semibold"
+                  >
+                    {categories.map((p) => (
+                      <optgroup key={p.id} label={p.name}>
+                        <option value={p.id}>{p.name} (General)</option>
+                        {p.children.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={editCourseCatId === selectedCourse.category_id}
+                    onClick={() => void handleUpdateCourseCategory()}
+                  >
+                    Update Category
+                  </Button>
+                </div>
               </div>
 
               {/* Section Builder */}
@@ -559,7 +782,7 @@ export default function InstructorStudioPage() {
                   <div className="mt-3 space-y-3 border border-dashed border-[var(--udemy-border)] bg-[var(--udemy-surface)] p-4">
                     <p className="flex items-center gap-2 text-xs font-bold">
                       <UploadCloud className="h-4 w-4 text-[var(--udemy-purple)]" />
-                      Step 1: Direct-to-MinIO MP4 Upload (Optional for Video Lectures)
+                      Video Source: Upload MP4 to MinIO (HLS) OR Paste YouTube URL
                     </p>
                     <div className="flex flex-wrap items-center gap-3">
                       <input
@@ -586,6 +809,14 @@ export default function InstructorStudioPage() {
                         Ready to attach media_id: {uploadedMediaId}
                       </p>
                     ) : null}
+                    <div className="pt-1">
+                      <Input
+                        value={youtubeVideoUrl}
+                        onChange={(e) => setYoutubeVideoUrl(e.target.value)}
+                        placeholder="Or paste a YouTube URL (e.g. https://www.youtube.com/watch?v=...)"
+                        className="h-9 text-xs"
+                      />
+                    </div>
                   </div>
 
                   <form onSubmit={handleAddLecture} className="mt-4 space-y-3">
@@ -632,6 +863,114 @@ export default function InstructorStudioPage() {
                       />
                     ) : null}
 
+                    {lecType === "QUIZ" ? (
+                      <div className="space-y-3 border border-[var(--udemy-border)] bg-[var(--udemy-surface)] p-4">
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="text-xs font-bold uppercase text-[var(--udemy-black)]">
+                            Quiz Questions ({quizQuestions.length})
+                          </span>
+                          <label className="flex items-center gap-2 text-xs font-semibold">
+                            Passing %:
+                            <input
+                              type="number"
+                              min={1}
+                              max={100}
+                              value={quizPassingScore}
+                              onChange={(e) => setQuizPassingScore(Number(e.target.value) || 70)}
+                              className="w-16 border border-[var(--udemy-black)] bg-white px-2 py-1 text-xs"
+                            />
+                          </label>
+                        </div>
+
+                        {quizQuestions.map((q, qIdx) => (
+                          <div
+                            key={qIdx}
+                            className="space-y-2 border border-[var(--udemy-border)] bg-white p-3"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <Input
+                                value={q.question}
+                                onChange={(e) =>
+                                  setQuizQuestions((prev) =>
+                                    prev.map((item, idx) =>
+                                      idx === qIdx ? { ...item, question: e.target.value } : item
+                                    )
+                                  )
+                                }
+                                placeholder={`Question ${qIdx + 1}`}
+                                className="h-9 text-xs"
+                              />
+                              {quizQuestions.length > 1 ? (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() =>
+                                    setQuizQuestions((prev) => prev.filter((_, idx) => idx !== qIdx))
+                                  }
+                                >
+                                  Remove
+                                </Button>
+                              ) : null}
+                            </div>
+                            <div className="grid gap-2 sm:grid-cols-2">
+                              {q.options.map((opt, oIdx) => (
+                                <div key={oIdx} className="flex items-center gap-1.5">
+                                  <input
+                                    type="radio"
+                                    name={`correct_${qIdx}`}
+                                    checked={q.correct_index === oIdx}
+                                    onChange={() =>
+                                      setQuizQuestions((prev) =>
+                                        prev.map((item, idx) =>
+                                          idx === qIdx ? { ...item, correct_index: oIdx } : item
+                                        )
+                                      )
+                                    }
+                                    title="Mark as correct answer"
+                                  />
+                                  <Input
+                                    value={opt}
+                                    onChange={(e) =>
+                                      setQuizQuestions((prev) =>
+                                        prev.map((item, idx) => {
+                                          if (idx !== qIdx) return item;
+                                          const nextOpts = [...item.options] as [
+                                            string,
+                                            string,
+                                            string,
+                                            string,
+                                          ];
+                                          nextOpts[oIdx] = e.target.value;
+                                          return { ...item, options: nextOpts };
+                                        })
+                                      )
+                                    }
+                                    placeholder={`Option ${oIdx + 1}${oIdx < 2 ? " (required)" : ""}`}
+                                    className="h-8 text-xs"
+                                  />
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() =>
+                            setQuizQuestions((prev) => [
+                              ...prev,
+                              { question: "", options: ["", "", "", ""], correct_index: 0 },
+                            ])
+                          }
+                        >
+                          <Plus className="mr-1 h-3.5 w-3.5" /> Add Question
+                        </Button>
+                      </div>
+                    ) : null}
+
                     <label className="flex items-center gap-2 text-xs font-semibold">
                       <input
                         type="checkbox"
@@ -651,6 +990,72 @@ export default function InstructorStudioPage() {
           )}
         </div>
       </div>
+
+      {/* Request New Category Modal */}
+      <Dialog
+        open={catModalOpen}
+        onClose={() => setCatModalOpen(false)}
+        title="Request a New Course Category"
+      >
+        <form onSubmit={handleRequestCategory} className="space-y-4 text-sm">
+          <p className="text-xs text-[var(--udemy-muted)]">
+            Propose a new top-level category or subcategory. Once an Admin approves it in 1 click, it immediately appears in the catalog and you can assign your course to it.
+          </p>
+          <div>
+            <label className="mb-1 block text-xs font-bold uppercase">
+              Placement
+            </label>
+            <select
+              value={reqParentId}
+              onChange={(e) => setReqParentId(e.target.value)}
+              className="h-11 w-full border border-[var(--udemy-black)] bg-white px-3 text-sm"
+            >
+              <option value="">New Top-Level Parent Category</option>
+              {categories.map((p) => (
+                <option key={p.id} value={p.id}>
+                  Subcategory under: {p.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold uppercase">
+              Proposed Category Name
+            </label>
+            <Input
+              required
+              minLength={2}
+              maxLength={120}
+              value={reqCatName}
+              onChange={(e) => setReqCatName(e.target.value)}
+              placeholder="e.g. Cybersecurity or Mobile Flutter"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold uppercase">
+              Note for Admin (Optional)
+            </label>
+            <Input
+              maxLength={500}
+              value={reqReason}
+              onChange={(e) => setReqReason(e.target.value)}
+              placeholder="What courses will fit in this category?"
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setCatModalOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" disabled={submittingCatReq}>
+              {submittingCatReq ? "Submitting..." : "Submit Request"}
+            </Button>
+          </div>
+        </form>
+      </Dialog>
     </div>
   );
 }

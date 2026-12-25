@@ -3,7 +3,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.models.user import UserRole
+from app.models.user import AuthProvider, UserRole
 
 
 class UserResponse(BaseModel):
@@ -13,6 +13,8 @@ class UserResponse(BaseModel):
     email: str
     full_name: str
     role: UserRole
+    auth_provider: AuthProvider = AuthProvider.LOCAL
+    email_verified: bool = False
     headline: str | None = None
     bio: str | None = None
     avatar_url: str | None = None
@@ -23,7 +25,7 @@ class UserProfileUpdate(BaseModel):
     full_name: str | None = Field(default=None, min_length=1, max_length=255)
     headline: str | None = Field(default=None, max_length=255)
     bio: str | None = Field(default=None, max_length=5000)
-    avatar_url: str | None = Field(default=None, max_length=512)
+    avatar_url: str | None = Field(default=None, max_length=1024)
 
 
 class PublicUserResponse(BaseModel):

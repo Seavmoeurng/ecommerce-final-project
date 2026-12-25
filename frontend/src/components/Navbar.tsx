@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   ChevronDown,
+  Heart,
   LogOut,
   Search,
   ShoppingCart,
@@ -12,6 +13,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCart } from "@/contexts/CartContext";
+import { useWishlist } from "@/contexts/WishlistContext";
 import { apiRequest } from "@/lib/api";
 import type { CategoryNode } from "@/lib/types";
 import { Button } from "@/components/ui/button";
@@ -21,6 +23,7 @@ export function Navbar() {
   const router = useRouter();
   const { user, logout } = useAuth();
   const { itemCount } = useCart();
+  const { wishlistCount } = useWishlist();
 
   const [categories, setCategories] = useState<CategoryNode[]>([]);
   const [catOpen, setCatOpen] = useState(false);
@@ -150,6 +153,20 @@ export function Navbar() {
           ) : null}
 
           <Link
+            href="/my-learning?tab=wishlist"
+            aria-label="Wishlist"
+            title="Wishlist"
+            className="relative p-2 text-[var(--udemy-black)] hover:text-[var(--udemy-purple)]"
+          >
+            <Heart className="h-5 w-5" />
+            {wishlistCount > 0 ? (
+              <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#6D28D9] px-1 text-[11px] font-bold text-white">
+                {wishlistCount}
+              </span>
+            ) : null}
+          </Link>
+
+          <Link
             href="/cart"
             aria-label="Shopping Cart"
             className="relative p-2 text-[var(--udemy-black)] hover:text-[var(--udemy-purple)]"
@@ -168,7 +185,17 @@ export function Navbar() {
                 href="/my-learning"
                 className="flex items-center gap-2 border border-[var(--udemy-border)] bg-[var(--udemy-surface)] px-2.5 py-1.5 text-xs font-bold text-[var(--udemy-black)]"
               >
-                <UserIcon className="h-3.5 w-3.5" />
+                {user.avatar_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={user.avatar_url}
+                    alt={user.full_name}
+                    referrerPolicy="no-referrer"
+                    className="h-5 w-5 rounded-full object-cover"
+                  />
+                ) : (
+                  <UserIcon className="h-3.5 w-3.5" />
+                )}
                 <span className="hidden max-w-[110px] truncate md:inline">
                   {user.full_name}
                 </span>

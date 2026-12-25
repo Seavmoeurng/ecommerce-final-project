@@ -1,24 +1,37 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { Award, PlayCircle, Receipt } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { Award, Heart, PlayCircle, Receipt } from "lucide-react";
+import { CourseCard } from "@/components/CourseCard";
 import { CourseThumbnail } from "@/components/CourseThumbnail";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Tabs } from "@/components/ui/tabs";
 import { useAuth } from "@/contexts/AuthContext";
+import { useWishlist } from "@/contexts/WishlistContext";
 import { apiRequest } from "@/lib/api";
 import type { EnrollmentCourseItem, OrderResponse } from "@/lib/types";
 import { formatPrice } from "@/lib/utils";
 
-export default function MyLearningPage() {
+function MyLearningContent() {
+  const searchParams = useSearchParams();
   const { user, loading: authLoading } = useAuth();
-  const [tab, setTab] = useState("courses");
+  const { items: wishlistItems } = useWishlist();
+
+  const initialTab = searchParams.get("tab") === "wishlist" ? "wishlist" : "courses";
+  const [tab, setTab] = useState(initialTab);
   const [enrollments, setEnrollments] = useState<EnrollmentCourseItem[]>([]);
   const [orders, setOrders] = useState<OrderResponse[]>([]);
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (searchParams.get("tab") === "wishlist") {
+      setTab("wishlist");
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     if (!user) {
@@ -48,7 +61,7 @@ export default function MyLearningPage() {
     );
   }
 
-  if (!user) {
+  if (!user && tab !== "wishlist") {
     return (
       <div className="udemy-container py-20 text-center">
         <h1 className="text-2xl font-bold">Sign in to view your learning dashboard</h1>
@@ -65,7 +78,9 @@ export default function MyLearningPage() {
         <div className="udemy-container">
           <h1 className="text-3xl font-extrabold">My learning</h1>
           <p className="mt-1 text-sm text-neutral-300">
-            Welcome back, {user.full_name} ({user.role})
+            {user
+              ? `Welcome back, ${user.full_name} (${user.role})`
+              : "Your saved wishlist courses"}
           </p>
           <Tabs
             dark
@@ -73,15 +88,39 @@ export default function MyLearningPage() {
             active={tab}
             onChange={setTab}
             tabs={[
-              { key: "courses", label: `All courses (${enrollments.length})` },
-              { key: "orders", label: `Purchase History (${orders.length})` },
+              ...(user
+                ? [{ key: "courses", label: `All courses (${enrollments.length})` }]
+                : []),
+              { key: "wishlist", label: `Wishlist (${wishlistItems.length})` },
+              ...(user
+                ? [{ key: "orders", label: `Purchase History (${orders.length})` }]
+                : []),
             ]}
           />
         </div>
       </section>
 
       <section className="udemy-container py-10">
-        {tab === "courses" ? (
+        {tab === "wishlist" ? (
+          wishlistItems.length === 0 ? (
+            <div className="rounded-2xl border border-[var(--udemy-border)] bg-[var(--udemy-surface)] p-12 text-center">
+              <Heart className="mx-auto h-10 w-10 text-[#6D28D9]" />
+              <p className="mt-3 font-bold">Your wishlist is empty.</p>
+              <p className="mt-1 text-sm text-[var(--udemy-muted)]">
+                Click the heart icon on any course card to save it for later.
+              </p>
+              <Link href="/courses" className="mt-5 inline-block">
+                <Button>Browse courses</Button>
+              </Link>
+            </div>
+          ) : (
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {wishlistItems.map((course) => (
+                <CourseCard key={course.id} course={course} />
+              ))}
+            </div>
+          )
+        ) : tab === "courses" ? (
           enrollments.length === 0 ? (
             <div className="border border-[var(--udemy-border)] bg-[var(--udemy-surface)] p-12 text-center">
               <p className="font-bold">You are not enrolled in any courses yet.</p>
@@ -94,7 +133,7 @@ export default function MyLearningPage() {
               {enrollments.map((enr) => (
                 <div
                   key={enr.enrollment_id}
-                  className="flex flex-col border border-[var(--udemy-border)] bg-white"
+                  className="flex flex-col overflow-hidden rounded-2xl border border-[var(--udemy-border)] bg-white shadow-sm"
                 >
                   <CourseThumbnail
                     src={enr.thumbnail_url}
@@ -147,7 +186,7 @@ export default function MyLearningPage() {
             {orders.map((ord) => (
               <div
                 key={ord.id}
-                className="border border-[var(--udemy-border)] bg-white p-5"
+                className="rounded-2xl border border-[var(--udemy-border)] bg-white p-5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--udemy-border)] pb-3">
                   <div>
@@ -184,5 +223,19 @@ export default function MyLearningPage() {
         )}
       </section>
     </div>
+  );
+}
+
+export default function MyLearningPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="udemy-container py-16 text-sm text-[var(--udemy-muted)]">
+          Loading your dashboard...
+        </div>
+      }
+    >
+      <MyLearningContent />
+    </Suspense>
   );
 }

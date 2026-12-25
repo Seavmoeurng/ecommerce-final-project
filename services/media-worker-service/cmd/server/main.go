@@ -57,7 +57,7 @@ func main() {
 	}
 
 	grpcServer := grpc.NewServer()
-	mediav1.RegisterMediaServiceServer(grpcServer, grpcapi.NewMediaServer(minioStorage, redisStore))
+	mediav1.RegisterMediaServiceServer(grpcServer, grpcapi.NewMediaServer(cfg, minioStorage, redisStore))
 
 	healthServer := health.NewServer()
 	healthServer.SetServingStatus("", grpc_health_v1.HealthCheckResponse_SERVING)

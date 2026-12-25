@@ -17,7 +17,10 @@ import (
 	"github.com/udemy-lms/media-worker-service/internal/store"
 )
 
-const presignTTL = 15 * time.Minute
+const (
+	presignTTL   = 15 * time.Minute
+	hlsStreamTTL = 2 * time.Hour
+)
 
 type Server struct {
 	cfg     config.Config
@@ -47,6 +50,7 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/health", s.handleHealth)
 	mux.HandleFunc("/api/v1/media/presign-upload", s.handlePresignUpload)
+	mux.HandleFunc("/api/v1/media/hls/", s.handleServeHLS)
 	mux.HandleFunc("/api/v1/media/", s.handleMediaSubroutes)
 	mux.HandleFunc("/api/v1/lectures/", s.handleLectureStreamURL)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
@@ -266,11 +270,8 @@ func (s *Server) serveSignedStreamURL(w http.ResponseWriter, r *http.Request, me
 		return
 	}
 
-	signedURL, err := s.storage.PresignGet(r.Context(), s.storage.HLSBucket, manifestKey, presignTTL)
-	if err != nil {
-		writeProblem(w, http.StatusInternalServerError, "Internal Server Error", fmt.Sprintf("Failed to sign HLS stream URL: %v", err), r.URL.Path)
-		return
-	}
+	token := auth.SignHLSPath(mediaID, s.cfg.JWTAccessSecret, hlsStreamTTL)
+	signedURL := fmt.Sprintf("%s/api/v1/media/hls/%s/%s/master.m3u8", s.cfg.PublicGatewayURL, token, mediaID)
 
 	var durationSec int32
 	assetStatus := "READY"
@@ -284,8 +285,70 @@ func (s *Server) serveSignedStreamURL(w http.ResponseWriter, r *http.Request, me
 	writeJSON(w, http.StatusOK, map[string]any{
 		"media_id":           mediaID,
 		"stream_url":         signedURL,
-		"expires_in_seconds": int64(presignTTL.Seconds()),
+		"expires_in_seconds": int64(hlsStreamTTL.Seconds()),
 		"duration_sec":       durationSec,
 		"status":             assetStatus,
 	})
+}
+
+func (s *Server) handleServeHLS(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		writeProblem(w, http.StatusMethodNotAllowed, "Method Not Allowed", "Only GET and HEAD are supported for HLS playback.", r.URL.Path)
+		return
+	}
+
+	// Path format: /api/v1/media/hls/{exp}.{sig}/{mediaID}/{relativeFilePath...}
+	rest := strings.TrimPrefix(r.URL.Path, "/api/v1/media/hls/")
+	parts := strings.SplitN(rest, "/", 3)
+	if len(parts) != 3 {
+		writeProblem(w, http.StatusBadRequest, "Bad Request", "Malformed HLS stream path.", r.URL.Path)
+		return
+	}
+	token, mediaID, relFile := parts[0], parts[1], parts[2]
+	if token == "" || mediaID == "" || relFile == "" || strings.Contains(relFile, "..") || strings.Contains(mediaID, "..") {
+		writeProblem(w, http.StatusBadRequest, "Bad Request", "Invalid HLS stream path.", r.URL.Path)
+		return
+	}
+	if !auth.VerifyHLSPath(token, mediaID, s.cfg.JWTAccessSecret) {
+		writeProblem(w, http.StatusForbidden, "Forbidden", "HLS stream token is invalid or has expired.", r.URL.Path)
+		return
+	}
+
+	objectKey := fmt.Sprintf("%s/%s", mediaID, relFile)
+	stat, err := s.storage.StatObject(r.Context(), s.storage.HLSBucket, objectKey)
+	if err != nil {
+		writeProblem(w, http.StatusNotFound, "Not Found", "Requested HLS manifest or segment was not found.", r.URL.Path)
+		return
+	}
+
+	contentType := stat.ContentType
+	switch {
+	case strings.HasSuffix(strings.ToLower(relFile), ".m3u8"):
+		contentType = "application/vnd.apple.mpegurl"
+	case strings.HasSuffix(strings.ToLower(relFile), ".ts"):
+		contentType = "video/mp2t"
+	case contentType == "":
+		contentType = "application/octet-stream"
+	}
+
+	w.Header().Set("Content-Type", contentType)
+	w.Header().Set("Cache-Control", "private, max-age=300")
+	if stat.Size > 0 {
+		w.Header().Set("Content-Length", fmt.Sprintf("%d", stat.Size))
+	}
+
+	if r.Method == http.MethodHead {
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+
+	obj, err := s.storage.GetObject(r.Context(), s.storage.HLSBucket, objectKey)
+	if err != nil {
+		writeProblem(w, http.StatusInternalServerError, "Internal Server Error", "Failed to open HLS stream object.", r.URL.Path)
+		return
+	}
+	defer obj.Close()
+
+	w.WriteHeader(http.StatusOK)
+	_, _ = io.Copy(w, obj)
 }

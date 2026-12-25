@@ -83,6 +83,13 @@ def minio_request(
             target_url = urllib.parse.urlunsplit(
                 (parsed.scheme, MINIO_CONNECT_HOST, parsed.path, parsed.query, parsed.fragment)
             )
+        elif parsed.netloc in {"localhost:8000", "127.0.0.1:8000"}:
+            api_netloc = urllib.parse.urlsplit(BASE_URL).netloc
+            if api_netloc and api_netloc != parsed.netloc:
+                req_headers.setdefault("Host", parsed.netloc)
+                target_url = urllib.parse.urlunsplit(
+                    (parsed.scheme, api_netloc, parsed.path, parsed.query, parsed.fragment)
+                )
 
     return client.request(method, target_url, headers=req_headers, **kwargs)
 
@@ -329,6 +336,26 @@ def main() -> int:
         manifest_resp = minio_request(storage_client, "GET", signed_stream_url)
         assert_status(manifest_resp, 200, "Fetch signed HLS master.m3u8")
         assert manifest_resp.text.lstrip().startswith("#EXTM3U"), manifest_resp.text[:200]
+
+        child_rel = next(
+            line.strip()
+            for line in manifest_resp.text.splitlines()
+            if line.strip() and not line.startswith("#")
+        )
+        child_url = signed_stream_url.rsplit("/", 1)[0] + "/" + child_rel
+        child_resp = minio_request(storage_client, "GET", child_url)
+        assert_status(child_resp, 200, f"Fetch HLS child playlist {child_rel}")
+        assert child_resp.text.lstrip().startswith("#EXTM3U"), child_resp.text[:200]
+
+        seg_rel = next(
+            line.strip()
+            for line in child_resp.text.splitlines()
+            if line.strip() and not line.startswith("#")
+        )
+        seg_url = child_url.rsplit("/", 1)[0] + "/" + seg_rel
+        seg_resp = minio_request(storage_client, "GET", seg_url)
+        assert_status(seg_resp, 200, f"Fetch HLS video segment {seg_rel}")
+        assert len(seg_resp.content) > 1000, f"Unexpectedly small TS segment: {len(seg_resp.content)} bytes"
 
         submit_resp = api.post(
             f"{BASE_URL}/instructor/courses/{course_id}/submit",

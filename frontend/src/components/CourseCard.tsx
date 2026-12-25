@@ -2,139 +2,162 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Check, Star } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { useRouter } from "next/navigation";
+import { Award, Heart, Star, TrendingUp } from "lucide-react";
 import { CourseThumbnail } from "@/components/CourseThumbnail";
 import { useCart } from "@/contexts/CartContext";
+import { useWishlist } from "@/contexts/WishlistContext";
 import type { CourseListItem } from "@/lib/types";
-import { formatPrice, levelLabel } from "@/lib/utils";
+import { formatPrice } from "@/lib/utils";
+
+function computeOriginalListPrice(price: number): number {
+  if (price <= 0) return 49.99;
+  return Math.max(Math.floor(price * 1.85), Math.floor(price + 30)) + 0.99;
+}
 
 export function CourseCard({
   course,
-  showPopover = true,
 }: {
   course: CourseListItem;
   showPopover?: boolean;
 }) {
+  const router = useRouter();
   const { addToCart, cart } = useCart();
+  const { isWishlisted, toggleWishlist } = useWishlist();
+
   const [adding, setAdding] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const inCart = cart.items.some((item) => item.course_id === course.id);
-  const isBestseller = course.total_students >= 2000 || course.avg_rating >= 4.8;
+  const wishlisted = isWishlisted(course.id);
+  const isTrending = course.avg_rating >= 4.7 || course.total_students >= 2000;
+  const listPrice = computeOriginalListPrice(course.price);
 
-  const handleAdd = async (e: React.MouseEvent) => {
+  const handleToggleWishlist = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    toggleWishlist(course);
+  };
+
+  const handleCartAction = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (inCart) {
+      router.push("/cart");
+      return;
+    }
     setAdding(true);
-    setFeedback(null);
+    setErrorMsg(null);
     try {
       await addToCart(course.id);
-      setFeedback("Added to cart");
     } catch (err) {
-      setFeedback((err as Error).message);
+      setErrorMsg((err as Error).message);
     } finally {
       setAdding(false);
     }
   };
 
   return (
-    <div className="group relative flex h-full flex-col">
-      <Link
-        href={`/courses/${course.slug}`}
-        className="flex h-full flex-col border border-transparent transition-colors hover:border-[var(--udemy-border)]"
-      >
-        <CourseThumbnail
-          src={course.thumbnail_url}
-          title={course.title}
-          className="aspect-video w-full border border-[var(--udemy-border)]"
-        />
+    <div className="group flex h-full flex-col justify-between rounded-2xl border border-[#D1D7DC] bg-white p-3.5 shadow-sm transition-all duration-200 hover:border-[#B4BCC4] hover:shadow-md">
+      <div>
+        {/* Rounded Thumbnail + Top-Right Circular Wishlist Heart */}
+        <div className="relative">
+          <Link href={`/courses/${course.slug}`} className="block">
+            <CourseThumbnail
+              src={course.thumbnail_url}
+              title={course.title}
+              className="aspect-video w-full rounded-xl"
+            />
+          </Link>
+          <button
+            type="button"
+            onClick={handleToggleWishlist}
+            aria-label={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
+            title={wishlisted ? "Saved in wishlist" : "Save to wishlist"}
+            className="absolute right-2.5 top-2.5 z-10 flex h-9 w-9 items-center justify-center rounded-full border-[1.5px] border-[#6D28D9] bg-white text-[#6D28D9] shadow-sm transition-transform duration-150 hover:scale-105 hover:bg-[#F5F3FF]"
+          >
+            <Heart
+              className={`h-4 w-4 ${
+                wishlisted ? "fill-[#6D28D9] text-[#6D28D9]" : "text-[#6D28D9]"
+              }`}
+            />
+          </button>
+        </div>
 
-        <div className="flex flex-1 flex-col pt-2.5">
-          <h3 className="line-clamp-2 text-base font-bold leading-snug text-[var(--udemy-black)]">
+        {/* Course Title & Instructor */}
+        <Link href={`/courses/${course.slug}`} className="mt-3.5 block">
+          <h3 className="line-clamp-3 text-[17px] font-extrabold leading-snug tracking-tight text-[#1C1D1F] transition-colors group-hover:text-[#6D28D9]">
             {course.title}
           </h3>
-          <p className="mt-1 truncate text-xs text-[var(--udemy-muted)]">
-            {course.instructor_name ?? "Expert Instructor"}
+          <p className="mt-1.5 truncate text-xs text-[#6A6F73]">
+            {course.category?.name
+              ? `${course.category.name} , ${course.instructor_name ?? "Expert Instructor"}`
+              : (course.instructor_name ?? "Expert Instructor")}
           </p>
+        </Link>
 
-          <div className="mt-1.5 flex items-center gap-1.5">
-            <span className="text-sm font-bold text-[var(--udemy-rating)]">
-              {course.avg_rating.toFixed(1)}
+        {/* Pill Row 1: Trending now / Bestseller + Course */}
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          {isTrending ? (
+            <span className="inline-flex items-center gap-1 rounded-md bg-[#FDE2E1] px-2 py-1 text-xs font-bold text-[#8C1D18]">
+              <TrendingUp className="h-3.5 w-3.5 stroke-[2.25]" />
+              <span>Trending now</span>
             </span>
-            <div className="flex items-center text-[var(--udemy-rating)]">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <Star
-                  key={i}
-                  className={`h-3.5 w-3.5 ${
-                    i < Math.round(course.avg_rating)
-                      ? "fill-[var(--udemy-rating)]"
-                      : "text-neutral-300"
-                  }`}
-                />
-              ))}
-            </div>
-            <span className="text-xs text-[var(--udemy-muted)]">
-              ({course.total_students.toLocaleString()})
+          ) : (
+            <span className="inline-flex items-center gap-1 rounded-md bg-[#C2E9EB] px-2 py-1 text-xs font-bold text-[#0D5257]">
+              <Award className="h-3.5 w-3.5 stroke-[2.25]" />
+              <span>Bestseller</span>
             </span>
-          </div>
+          )}
+          <span className="inline-flex items-center rounded-md border border-[#D1D7DC] bg-white px-2 py-1 text-xs font-medium text-[#6A6F73]">
+            Course
+          </span>
+        </div>
 
-          <div className="mt-1.5 flex items-center gap-2">
-            <span className="text-base font-bold text-[var(--udemy-black)]">
+        {/* Pill Row 2: Star Rating + Ratings Count */}
+        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+          <span className="inline-flex items-center gap-1 rounded-md border border-[#D1D7DC] bg-white px-2 py-0.5 text-xs font-semibold text-[#1C1D1F]">
+            <Star className="h-3.5 w-3.5 fill-[#B4690E] text-[#B4690E]" />
+            <span>{course.avg_rating.toFixed(1)}</span>
+          </span>
+          <span className="inline-flex items-center rounded-md border border-[#D1D7DC] bg-white px-2 py-0.5 text-xs font-medium text-[#6A6F73]">
+            {course.total_students.toLocaleString()} ratings
+          </span>
+        </div>
+      </div>
+
+      {/* Bottom Row: Stacked Price on Left + Rounded Purple Outline Add to cart Button */}
+      <div className="mt-4 pt-1">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <p className="text-lg font-extrabold leading-tight text-[#1C1D1F]">
               {formatPrice(course.price)}
-            </span>
-            <span className="text-xs text-[var(--udemy-muted)]">
-              • {levelLabel(course.level)}
-            </span>
+            </p>
+            <p className="mt-0.5 text-sm text-[#6A6F73] line-through">
+              {formatPrice(listPrice)}
+            </p>
           </div>
 
-          {isBestseller ? (
-            <div className="mt-2">
-              <Badge variant="bestseller">Bestseller</Badge>
-            </div>
-          ) : null}
+          <button
+            type="button"
+            disabled={adding}
+            onClick={(e) => void handleCartAction(e)}
+            className={`shrink-0 rounded-lg border-[1.5px] px-4 py-2 text-sm font-bold transition-colors disabled:opacity-60 ${
+              inCart
+                ? "border-[#6D28D9] bg-[#F5F3FF] text-[#6D28D9] hover:bg-[#EDE9FE]"
+                : "border-[#6D28D9] bg-white text-[#6D28D9] hover:bg-[#F5F3FF]"
+            }`}
+          >
+            {inCart ? "Go to cart" : adding ? "Adding..." : "Add to cart"}
+          </button>
         </div>
-      </Link>
 
-      {showPopover ? (
-        <div className="pointer-events-none invisible absolute left-0 top-full z-30 mt-2 hidden w-72 border border-[var(--udemy-border)] bg-white p-4 opacity-0 shadow-xl transition-all duration-150 group-hover:pointer-events-auto group-hover:visible group-hover:opacity-100 lg:block">
-          <p className="text-sm font-bold text-[var(--udemy-black)]">
-            {course.title}
+        {errorMsg ? (
+          <p className="mt-1.5 text-right text-[11px] font-semibold text-red-600">
+            {errorMsg}
           </p>
-          <p className="mt-1 text-xs font-semibold text-emerald-700">
-            {levelLabel(course.level)} • {course.language}
-          </p>
-          <p className="mt-2 line-clamp-3 text-xs text-[var(--udemy-muted)]">
-            {course.subtitle || "Master real-world production skills step by step."}
-          </p>
-          <ul className="mt-3 space-y-1.5 text-xs text-[var(--udemy-black)]">
-            <li className="flex items-start gap-1.5">
-              <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--udemy-black)]" />
-              <span>Hands-on architecture &amp; production patterns</span>
-            </li>
-            <li className="flex items-start gap-1.5">
-              <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--udemy-black)]" />
-              <span>Interactive quizzes &amp; verified PDF certificate</span>
-            </li>
-          </ul>
-          <div className="mt-4">
-            <Button
-              size="sm"
-              className="w-full"
-              disabled={adding || inCart}
-              onClick={handleAdd}
-            >
-              {inCart ? "In Cart" : adding ? "Adding..." : "Add to cart"}
-            </Button>
-            {feedback ? (
-              <p className="mt-1.5 text-center text-[11px] font-medium text-[var(--udemy-purple-deep)]">
-                {feedback}
-              </p>
-            ) : null}
-          </div>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
     </div>
   );
 }

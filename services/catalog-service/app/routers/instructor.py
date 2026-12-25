@@ -11,8 +11,18 @@ from app.core.exceptions import ProblemException
 from app.core.identity_client import get_instructor_info
 from app.core.redis_client import invalidate_catalog_cache
 from app.db.session import get_db
-from app.models.catalog import Category, Course, CourseStatus, Lecture, Section
+from app.models.catalog import (
+    Category,
+    CategoryRequest,
+    CategoryRequestStatus,
+    Course,
+    CourseStatus,
+    Lecture,
+    Section,
+)
 from app.schemas.catalog import (
+    CategoryProposalCreateRequest,
+    CategoryProposalResponse,
     CategorySummary,
     CourseCreateRequest,
     CourseDetailResponse,
@@ -380,3 +390,126 @@ async def create_lecture(
         await invalidate_catalog_cache()
 
     return LectureResponse.model_validate(lecture)
+
+
+def _category_slug(name: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", name.strip().lower()).strip("-")[:140] or "category"
+
+
+@router.get("/category-requests", response_model=list[CategoryProposalResponse])
+async def list_my_category_requests(
+    current_user: CurrentUser = Depends(require_instructor),
+    db: AsyncSession = Depends(get_db),
+) -> list[CategoryProposalResponse]:
+    stmt = (
+        select(CategoryRequest)
+        .options(selectinload(CategoryRequest.parent))
+        .where(CategoryRequest.instructor_id == current_user.id)
+        .order_by(CategoryRequest.created_at.desc())
+    )
+    rows = list((await db.execute(stmt)).scalars().all())
+    return [
+        CategoryProposalResponse(
+            id=req.id,
+            instructor_id=req.instructor_id,
+            instructor=None,
+            name=req.name,
+            parent_id=req.parent_id,
+            parent_name=req.parent.name if req.parent else None,
+            reason=req.reason,
+            status=req.status,
+            admin_note=req.admin_note,
+            created_category_id=req.created_category_id,
+            created_at=req.created_at,
+        )
+        for req in rows
+    ]
+
+
+@router.post(
+    "/category-requests",
+    response_model=CategoryProposalResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_category_request(
+    payload: CategoryProposalCreateRequest,
+    current_user: CurrentUser = Depends(require_instructor),
+    db: AsyncSession = Depends(get_db),
+) -> CategoryProposalResponse:
+    cleaned_name = payload.name.strip()
+    proposed_slug = _category_slug(cleaned_name)
+
+    existing_cat = (
+        await db.execute(
+            select(Category).where(
+                (Category.slug == proposed_slug)
+                | (func.lower(Category.name) == cleaned_name.lower())
+            )
+        )
+    ).scalar_one_or_none()
+    if existing_cat is not None:
+        raise ProblemException(
+            status_code=status.HTTP_409_CONFLICT,
+            title="Conflict",
+            detail=f"Category '{existing_cat.name}' already exists in the catalog.",
+        )
+
+    parent_name: str | None = None
+    if payload.parent_id is not None:
+        parent = (
+            await db.execute(select(Category).where(Category.id == payload.parent_id))
+        ).scalar_one_or_none()
+        if parent is None:
+            raise ProblemException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                title="Not Found",
+                detail="Selected parent category was not found.",
+            )
+        if parent.parent_id is not None:
+            raise ProblemException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                title="Unprocessable Entity",
+                detail="Subcategories can only be placed under a top-level parent category.",
+            )
+        parent_name = parent.name
+
+    dup_req = (
+        await db.execute(
+            select(CategoryRequest).where(
+                CategoryRequest.instructor_id == current_user.id,
+                CategoryRequest.status == CategoryRequestStatus.PENDING,
+                func.lower(CategoryRequest.name) == cleaned_name.lower(),
+            )
+        )
+    ).scalar_one_or_none()
+    if dup_req is not None:
+        raise ProblemException(
+            status_code=status.HTTP_409_CONFLICT,
+            title="Conflict",
+            detail=f"You already have a pending request for '{cleaned_name}'.",
+        )
+
+    req = CategoryRequest(
+        instructor_id=current_user.id,
+        name=cleaned_name,
+        parent_id=payload.parent_id,
+        reason=payload.reason.strip(),
+        status=CategoryRequestStatus.PENDING,
+    )
+    db.add(req)
+    await db.commit()
+    await db.refresh(req)
+
+    return CategoryProposalResponse(
+        id=req.id,
+        instructor_id=req.instructor_id,
+        instructor=None,
+        name=req.name,
+        parent_id=req.parent_id,
+        parent_name=parent_name,
+        reason=req.reason,
+        status=req.status,
+        admin_note=req.admin_note,
+        created_category_id=req.created_category_id,
+        created_at=req.created_at,
+    )

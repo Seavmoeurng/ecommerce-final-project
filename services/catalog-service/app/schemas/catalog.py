@@ -5,7 +5,12 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, PlainSerializer, model_validator
 
-from app.models.catalog import CourseLevel, CourseStatus, LectureContentType
+from app.models.catalog import (
+    CategoryRequestStatus,
+    CourseLevel,
+    CourseStatus,
+    LectureContentType,
+)
 
 PriceFloat = Annotated[
     Decimal,
@@ -210,4 +215,42 @@ class PendingCourseItem(BaseModel):
     thumbnail_url: str | None = None
     total_sections: int
     total_lectures: int
+    created_at: datetime
+
+
+class CategoryCreateRequest(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    parent_id: uuid.UUID | None = None
+    slug: str | None = Field(default=None, min_length=2, max_length=140)
+
+
+class CategoryUpdateRequest(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    slug: str | None = Field(default=None, min_length=2, max_length=140)
+
+
+class CategoryProposalCreateRequest(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    parent_id: uuid.UUID | None = None
+    reason: str = Field(default="", max_length=500)
+
+
+class CategoryProposalReviewRequest(BaseModel):
+    action: Literal["APPROVE", "REJECT"]
+    name: str | None = Field(default=None, min_length=2, max_length=120)
+    parent_id: uuid.UUID | None = None
+    admin_note: str | None = Field(default=None, max_length=500)
+
+
+class CategoryProposalResponse(BaseModel):
+    id: uuid.UUID
+    instructor_id: uuid.UUID
+    instructor: InstructorInfo | None = None
+    name: str
+    parent_id: uuid.UUID | None = None
+    parent_name: str | None = None
+    reason: str
+    status: CategoryRequestStatus
+    admin_note: str | None = None
+    created_category_id: uuid.UUID | None = None
     created_at: datetime

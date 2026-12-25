@@ -4,7 +4,7 @@ from sqlalchemy import func, select
 
 from app.core.security import hash_password
 from app.db.session import AsyncSessionLocal, engine
-from app.models.user import User, UserRole
+from app.models.user import AuthProvider, User, UserRole
 
 SEED_USERS = [
     {
@@ -64,6 +64,8 @@ async def seed() -> None:
                     password_hash=hash_password(item["password"]),
                     full_name=item["full_name"],
                     role=item["role"],
+                    auth_provider=AuthProvider.LOCAL,
+                    email_verified=True,
                     headline=item["headline"],
                     bio=item["bio"],
                 )

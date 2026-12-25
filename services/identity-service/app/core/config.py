@@ -33,6 +33,11 @@ class Settings(BaseSettings):
     jwt_access_ttl: str = "15m"
     jwt_refresh_ttl: str = "7d"
     jwt_algorithm: str = "HS256"
+    google_client_id: str = ""
+    google_client_secret: str = ""
+    facebook_app_id: str = ""
+    facebook_app_secret: str = ""
+    frontend_url: str = "http://localhost:3000"
 
     @property
     def async_database_url(self) -> str:

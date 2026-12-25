@@ -181,6 +181,11 @@ func (r *RabbitClient) consumeOnce(ctx context.Context, handler func(context.Con
 	}
 
 	log.Printf("[media-worker-service] worker consuming queue '%s'", TranscodeQueueName)
+	if !r.IsConnected() {
+		go func() {
+			_ = r.Connect()
+		}()
+	}
 
 	for {
 		select {
