@@ -37,8 +37,8 @@ def generate_clip() -> bytes:
         return out.read_bytes()
 
 
-def has_stream(client: httpx.Client, media_id: str) -> bool:
-    resp = client.get(f"{BASE_URL}/media/{media_id}/stream-url")
+def has_stream(client: httpx.Client, media_id: str, headers: dict[str, str]) -> bool:
+    resp = client.get(f"{BASE_URL}/media/{media_id}/stream-url", headers=headers)
     if resp.status_code not in (200, 404):
         resp.raise_for_status()
     return resp.status_code == 200
@@ -51,6 +51,7 @@ def main() -> int:
 
     with httpx.Client(timeout=60.0) as client:
         pending: dict[str, str] = {}
+        owner_headers: dict[str, dict[str, str]] = {}
         headers: dict[str, str] = {}
         for email in INSTRUCTORS:
             login = client.post(f"{BASE_URL}/auth/login", json={"email": email, "password": PASSWORD})
@@ -64,7 +65,8 @@ def main() -> int:
                 for section in detail.json()["sections"]:
                     for lecture in section["lectures"]:
                         media_id = lecture.get("media_id")
-                        if lecture["content_type"] == "VID" and media_id and not has_stream(client, media_id):
+                        if lecture["content_type"] == "VID" and media_id and not has_stream(client, media_id, headers):
+                            owner_headers[media_id] = headers
                             pending[media_id] = f"{course['title']} / {lecture['title']}"
 
         if not pending:
@@ -94,7 +96,7 @@ def main() -> int:
 
         deadline = time.monotonic() + TIMEOUT_SECONDS
         while pending and time.monotonic() < deadline:
-            for media_id in [m for m in pending if has_stream(client, m)]:
+            for media_id in [m for m in pending if has_stream(client, m, owner_headers[m])]:
                 print(f"  ready: {pending.pop(media_id)}", flush=True)
             if pending:
                 time.sleep(2)

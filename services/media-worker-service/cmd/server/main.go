@@ -14,6 +14,7 @@ import (
 
 	mediav1 "github.com/udemy-lms/media-worker-service/gen/media/v1"
 	"github.com/udemy-lms/media-worker-service/internal/config"
+	"github.com/udemy-lms/media-worker-service/internal/entitlement"
 	"github.com/udemy-lms/media-worker-service/internal/grpcapi"
 	"github.com/udemy-lms/media-worker-service/internal/hls"
 	"github.com/udemy-lms/media-worker-service/internal/httpapi"
@@ -68,7 +69,7 @@ func main() {
 	grpc_health_v1.RegisterHealthServer(grpcServer, healthServer)
 	reflection.Register(grpcServer)
 
-	httpHandler := httpapi.NewServer(cfg, minioStorage, rabbitClient, redisStore, hlsSigner).Handler()
+	httpHandler := httpapi.NewServer(cfg, minioStorage, rabbitClient, redisStore, hlsSigner, entitlement.NewClient(cfg.CatalogServiceURL)).Handler()
 	httpServer := &http.Server{
 		Addr:              ":" + cfg.HTTPPort,
 		Handler:           httpHandler,

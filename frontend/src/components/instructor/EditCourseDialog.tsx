@@ -1,0 +1,123 @@
+"use client";
+
+import React, { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { ApiError, apiRequest } from "@/lib/api";
+import type { CourseDetail, CourseLevel } from "@/lib/types";
+
+/** Mount with a `key` per course: the form is filled in once from `course`. */
+export function EditCourseDialog({
+  course,
+  onClose,
+  onSaved,
+}: {
+  course: CourseDetail;
+  onClose: () => void;
+  onSaved: (course: CourseDetail) => void;
+}) {
+  const [title, setTitle] = useState(course.title);
+  const [subtitle, setSubtitle] = useState(course.subtitle);
+  const [description, setDescription] = useState(course.description);
+  const [language, setLanguage] = useState(course.language);
+  const [price, setPrice] = useState(String(course.price));
+  const [level, setLevel] = useState<CourseLevel>(course.level);
+  const [thumbnailUrl, setThumbnailUrl] = useState(course.thumbnail_url ?? "");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setError(null);
+    try {
+      onSaved(
+        await apiRequest<CourseDetail>(`/instructor/courses/${course.id}`, {
+          method: "PATCH",
+          body: JSON.stringify({
+            title: title.trim(),
+            subtitle: subtitle.trim(),
+            description,
+            language: language.trim(),
+            price: Number(price),
+            level,
+            thumbnail_url: thumbnailUrl.trim() || null,
+          }),
+        })
+      );
+    } catch (err) {
+      setError(err instanceof ApiError ? err.detail : "Could not save the course.");
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Dialog open onClose={onClose} title="Edit Course">
+      <form onSubmit={handleSubmit} className="space-y-4 text-sm">
+        <label className="block space-y-1.5">
+          <span className="text-xs font-bold uppercase">Title</span>
+          <Input required minLength={3} maxLength={255} value={title} onChange={(e) => setTitle(e.target.value)} />
+        </label>
+        <label className="block space-y-1.5">
+          <span className="text-xs font-bold uppercase">Subtitle</span>
+          <Input maxLength={500} value={subtitle} onChange={(e) => setSubtitle(e.target.value)} />
+        </label>
+        <label className="block space-y-1.5">
+          <span className="text-xs font-bold uppercase">Description</span>
+          <textarea
+            rows={5}
+            maxLength={20000}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            className="w-full border border-[var(--udemy-black)] p-3 text-sm"
+          />
+        </label>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <label className="block space-y-1.5">
+            <span className="text-xs font-bold uppercase">Price (USD)</span>
+            <Input
+              required
+              type="number"
+              min="0"
+              max="99999.99"
+              step="0.01"
+              value={price}
+              onChange={(e) => setPrice(e.target.value)}
+            />
+          </label>
+          <label className="block space-y-1.5">
+            <span className="text-xs font-bold uppercase">Level</span>
+            <select
+              value={level}
+              onChange={(e) => setLevel(e.target.value as CourseLevel)}
+              className="h-11 w-full border border-[var(--udemy-black)] bg-white px-2 text-sm"
+            >
+              <option value="BEG">Beginner</option>
+              <option value="INT">Intermediate</option>
+              <option value="ADV">Expert</option>
+            </select>
+          </label>
+          <label className="block space-y-1.5">
+            <span className="text-xs font-bold uppercase">Language</span>
+            <Input required minLength={2} maxLength={64} value={language} onChange={(e) => setLanguage(e.target.value)} />
+          </label>
+        </div>
+        <label className="block space-y-1.5">
+          <span className="text-xs font-bold uppercase">Image URL (optional)</span>
+          <Input type="url" maxLength={512} value={thumbnailUrl} onChange={(e) => setThumbnailUrl(e.target.value)} />
+        </label>
+
+        {error ? <p className="font-semibold text-red-700">{error}</p> : null}
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={saving}>
+            {saving ? "Saving..." : "Save Course"}
+          </Button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}

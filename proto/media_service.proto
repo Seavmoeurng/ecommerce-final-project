@@ -12,7 +12,8 @@ service MediaService {
   rpc RequestUploadUrl (UploadUrlRequest) returns (UploadUrlResponse);
 
   // GetSignedStreamUrl returns a short-lived signed HLS playlist URL (or asset URL)
-  // after verifying the requestor's entitlement.
+  // for a media asset. Internal only: the calling service must verify the user's entitlement
+  // first (learning-engagement-service checks the enrollment).
   rpc GetSignedStreamUrl (StreamUrlRequest) returns (StreamUrlResponse);
 
   // TrackWatchHeartbeat records periodic playback position updates from the video player

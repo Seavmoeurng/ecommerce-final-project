@@ -7,9 +7,11 @@ import {
   ChevronDown,
   Heart,
   LogOut,
+  Menu,
   Search,
   ShoppingCart,
   User as UserIcon,
+  X,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCart } from "@/contexts/CartContext";
@@ -28,6 +30,7 @@ export function Navbar() {
   const [categories, setCategories] = useState<CategoryNode[]>([]);
   const [catOpen, setCatOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     apiRequest<CategoryNode[]>("/categories", { skipAuth: true })
@@ -35,12 +38,17 @@ export function Navbar() {
       .catch(() => {});
   }, []);
 
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
+
   if (pathname?.startsWith("/learn")) {
     return null;
   }
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
+    setMenuOpen(false);
     const q = searchTerm.trim();
     router.push(q ? `/courses?q=${encodeURIComponent(q)}` : "/courses");
   };
@@ -48,7 +56,17 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--udemy-border)] bg-white shadow-sm">
       <div className="udemy-container flex h-[72px] items-center justify-between gap-4">
-        <div className="flex items-center gap-5">
+        <div className="flex items-center gap-2 lg:gap-5">
+          <button
+            type="button"
+            onClick={() => setMenuOpen((v) => !v)}
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={menuOpen}
+            aria-controls="mobile-menu"
+            className="-ml-2 p-2 text-[var(--udemy-black)] lg:hidden"
+          >
+            {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
           <Link
             href="/"
             className="flex items-center gap-1.5 text-2xl font-extrabold tracking-tight text-[var(--udemy-black)]"
@@ -128,7 +146,7 @@ export function Navbar() {
           {user?.role === "INSTRUCTOR" ? (
             <Link
               href="/instructor"
-              className="text-sm font-semibold text-[var(--udemy-purple-deep)] hover:underline"
+              className="hidden text-sm font-semibold text-[var(--udemy-purple-deep)] hover:underline lg:inline"
             >
               Instructor
             </Link>
@@ -137,7 +155,7 @@ export function Navbar() {
           {user?.role === "ADMIN" ? (
             <Link
               href="/admin"
-              className="text-sm font-semibold text-[var(--udemy-purple-deep)] hover:underline"
+              className="hidden text-sm font-semibold text-[var(--udemy-purple-deep)] hover:underline lg:inline"
             >
               Admin
             </Link>
@@ -146,7 +164,7 @@ export function Navbar() {
           {user ? (
             <Link
               href="/my-learning"
-              className="hidden text-sm font-medium text-[var(--udemy-black)] hover:text-[var(--udemy-purple)] md:inline"
+              className="hidden text-sm font-medium text-[var(--udemy-black)] hover:text-[var(--udemy-purple)] lg:inline"
             >
               My learning
             </Link>
@@ -227,6 +245,68 @@ export function Navbar() {
           )}
         </nav>
       </div>
+
+      {menuOpen ? (
+        <div
+          id="mobile-menu"
+          className="max-h-[calc(100vh-72px)] overflow-y-auto border-t border-[var(--udemy-border)] bg-white lg:hidden"
+        >
+          <div className="udemy-container space-y-4 py-4">
+            <form onSubmit={handleSearch} className="relative sm:hidden">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--udemy-muted)]" />
+              <input
+                type="search"
+                aria-label="Search for courses"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Search for courses"
+                className="h-11 w-full rounded-full border border-[var(--udemy-black)] bg-[var(--udemy-surface)] pl-10 pr-4 text-base focus:bg-white"
+              />
+            </form>
+
+            <ul className="divide-y divide-[var(--udemy-border)] text-sm font-semibold">
+              {[
+                { href: "/courses", label: "Browse all courses", show: true },
+                { href: "/my-learning", label: "My learning", show: Boolean(user) },
+                { href: "/instructor", label: "Instructor Studio", show: user?.role === "INSTRUCTOR" },
+                { href: "/admin", label: "Admin Console", show: user?.role === "ADMIN" },
+                { href: "/register", label: "Sign up", show: !user },
+              ]
+                .filter((link) => link.show)
+                .map((link) => (
+                  <li key={link.href}>
+                    <Link
+                      href={link.href}
+                      onClick={() => setMenuOpen(false)}
+                      className="block py-3 hover:text-[var(--udemy-purple)]"
+                    >
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+            </ul>
+
+            {categories.length > 0 ? (
+              <div className="md:hidden">
+                <p className="text-xs font-bold uppercase text-[var(--udemy-muted)]">Categories</p>
+                <ul className="mt-1 text-sm">
+                  {categories.map((cat) => (
+                    <li key={cat.id}>
+                      <Link
+                        href={`/courses?category=${cat.slug}`}
+                        onClick={() => setMenuOpen(false)}
+                        className="block py-2.5 hover:text-[var(--udemy-purple)]"
+                      >
+                        {cat.name}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
     </header>
   );
 }

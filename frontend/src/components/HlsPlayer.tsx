@@ -4,12 +4,13 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import Hls from "hls.js";
 import { ExternalLink, Maximize2, Minimize2, PlayCircle, Youtube } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { YouTubePlayer } from "@/components/YouTubePlayer";
 
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
 interface YouTubeEmbedInfo {
   videoId: string;
-  embedUrl: string;
+  startSec: number;
   watchUrl: string;
 }
 
@@ -54,15 +55,6 @@ export function parseYouTubeUrl(rawUrl: string | null | undefined): YouTubeEmbed
       return null;
     }
 
-    const embedParams = new URLSearchParams({
-      rel: "0",
-      modestbranding: "1",
-      playsinline: "1",
-    });
-    if (startSec > 0) {
-      embedParams.set("start", String(startSec));
-    }
-
     const watchParams = new URLSearchParams({ v: videoId });
     if (startSec > 0) {
       watchParams.set("t", `${startSec}s`);
@@ -70,7 +62,7 @@ export function parseYouTubeUrl(rawUrl: string | null | undefined): YouTubeEmbed
 
     return {
       videoId,
-      embedUrl: `https://www.youtube.com/embed/${videoId}?${embedParams.toString()}`,
+      startSec,
       watchUrl: `https://www.youtube.com/watch?${watchParams.toString()}`,
     };
   } catch {
@@ -176,17 +168,13 @@ export function HlsPlayer({
         }`}
       >
         {youtube ? (
-          <div className="aspect-video w-full bg-black">
-            <iframe
-              key={youtube.embedUrl}
-              src={youtube.embedUrl}
-              title={title}
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              referrerPolicy="strict-origin-when-cross-origin"
-              allowFullScreen
-              className="h-full w-full border-0"
-            />
-          </div>
+          <YouTubePlayer
+            videoId={youtube.videoId}
+            title={title}
+            startAt={initialPosition || youtube.startSec}
+            onHeartbeat={(seconds) => heartbeatRef.current?.(seconds)}
+            onEnded={() => endedRef.current?.()}
+          />
         ) : !src || streamError ? (
           <div className="flex aspect-video w-full flex-col items-center justify-center gap-3 bg-[#1C1D1F] px-6 text-center">
             <PlayCircle className="h-14 w-14 text-[var(--udemy-purple)]" />

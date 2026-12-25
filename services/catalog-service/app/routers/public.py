@@ -19,7 +19,7 @@ from app.core.redis_client import (
     set_json,
 )
 from app.db.session import get_db
-from app.models.catalog import Category, Course, CourseLevel, CourseStatus, Section
+from app.models.catalog import Category, Course, CourseLevel, CourseStatus, Lecture, Section
 from app.schemas.catalog import (
     CategoryNode,
     CategorySummary,
@@ -27,6 +27,8 @@ from app.schemas.catalog import (
     CourseListItem,
     InstructorInfo,
     InternalCourseResponse,
+    InternalLectureResponse,
+    InternalMediaResponse,
     LectureResponse,
     PaginatedCoursesResponse,
     SectionResponse,
@@ -331,4 +333,53 @@ async def get_internal_course(
         avg_rating=course.avg_rating,
         total_students=course.total_students,
         sections=sections_out,
+    )
+
+
+@router.get("/internal/lectures/{lecture_id}", response_model=InternalLectureResponse)
+async def get_internal_lecture(
+    lecture_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+) -> InternalLectureResponse:
+    row = (
+        await db.execute(
+            select(Course.id, Course.instructor_id)
+            .join(Section, Section.course_id == Course.id)
+            .join(Lecture, Lecture.section_id == Section.id)
+            .where(Lecture.id == lecture_id)
+        )
+    ).one_or_none()
+    if row is None:
+        raise ProblemException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            title="Not Found",
+            detail=f"Lecture {lecture_id} was not found.",
+        )
+    return InternalLectureResponse(id=lecture_id, course_id=row[0], instructor_id=row[1])
+
+
+@router.get("/internal/media/{media_id}", response_model=InternalMediaResponse)
+async def get_internal_media(
+    media_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+) -> InternalMediaResponse:
+    """Tells the media service who may stream a video without going through /learn."""
+    rows = (
+        await db.execute(
+            select(Course.instructor_id, Course.status, Lecture.is_free_preview)
+            .join(Section, Section.course_id == Course.id)
+            .join(Lecture, Lecture.section_id == Section.id)
+            .where(Lecture.media_id == media_id)
+        )
+    ).all()
+    if not rows:
+        raise ProblemException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            title="Not Found",
+            detail=f"Media {media_id} is not attached to any lecture.",
+        )
+    return InternalMediaResponse(
+        media_id=media_id,
+        instructor_ids=sorted({row[0] for row in rows}),
+        is_public_preview=any(row[1] == CourseStatus.PUB and row[2] for row in rows),
     )

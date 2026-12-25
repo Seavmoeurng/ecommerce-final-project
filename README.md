@@ -56,6 +56,14 @@ python scripts/seed_demo_videos.py --video lesson.mp4 # or use your own MP4
 
 Lectures that already have a video are skipped. Lecture durations are updated to match the clip.
 
+### Course Images & PDF Guides
+
+The seeded courses' images and study guides live in `infra/minio/thumbnails` and are copied into MinIO by the `minio-init` container each time the stack starts. The course images are thumbnails of the YouTube videos used as sample lectures and belong to their creators.
+
+### Payments
+
+`PAYMENT_SANDBOX_MODE=true` (default) enables the no-money Sandbox payment button. Set it to `false`, together with `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`, to accept Stripe payments only. Once a webhook secret is set, unsigned webhooks are rejected.
+
 ## End-to-End Integration Test
 
 Run [tests/e2e_microservices_test.py](tests/e2e_microservices_test.py) directly with Python 3.12+, `httpx`, and `ffmpeg`:
@@ -63,4 +71,5 @@ Run [tests/e2e_microservices_test.py](tests/e2e_microservices_test.py) directly 
 ```bash
 pip install httpx
 python tests/e2e_microservices_test.py
+python tests/e2e_rules_test.py
 ```

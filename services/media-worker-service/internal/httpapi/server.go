@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -12,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/udemy-lms/media-worker-service/internal/auth"
 	"github.com/udemy-lms/media-worker-service/internal/config"
+	"github.com/udemy-lms/media-worker-service/internal/entitlement"
 	"github.com/udemy-lms/media-worker-service/internal/hls"
 	"github.com/udemy-lms/media-worker-service/internal/queue"
 	"github.com/udemy-lms/media-worker-service/internal/storage"
@@ -26,6 +28,7 @@ type Server struct {
 	queue   *queue.RabbitClient
 	store   *store.RedisStore
 	signer  *hls.Signer
+	access  *entitlement.Client
 }
 
 type problemDetails struct {
@@ -36,13 +39,14 @@ type problemDetails struct {
 	Instance string `json:"instance"`
 }
 
-func NewServer(cfg config.Config, storage *storage.MinIOStorage, queue *queue.RabbitClient, store *store.RedisStore, signer *hls.Signer) *Server {
+func NewServer(cfg config.Config, storage *storage.MinIOStorage, queue *queue.RabbitClient, store *store.RedisStore, signer *hls.Signer, access *entitlement.Client) *Server {
 	return &Server{
 		cfg:     cfg,
 		storage: storage,
 		queue:   queue,
 		store:   store,
 		signer:  signer,
+		access:  access,
 	}
 }
 
@@ -262,9 +266,40 @@ func (s *Server) handleLectureStreamURL(w http.ResponseWriter, r *http.Request) 
 	s.serveSignedStreamURL(w, r, mediaID)
 }
 
+// authorizeStream lets anyone stream a free preview; other videos need the owning instructor
+// or an admin. Enrolled students get their stream URLs from /courses/{id}/learn.
+func (s *Server) authorizeStream(w http.ResponseWriter, r *http.Request, mediaID string) bool {
+	media, err := s.access.Lookup(r.Context(), mediaID)
+	if errors.Is(err, entitlement.ErrNotAttached) {
+		writeProblem(w, http.StatusNotFound, "Not Found", fmt.Sprintf("Media %s is not attached to any lecture.", mediaID), r.URL.Path)
+		return false
+	}
+	if err != nil {
+		writeProblem(w, http.StatusServiceUnavailable, "Service Unavailable", fmt.Sprintf("Could not verify access to this video: %v", err), r.URL.Path)
+		return false
+	}
+	if media.Allows(nil) {
+		return true
+	}
+
+	claims, ok := s.authenticate(w, r)
+	if !ok {
+		return false
+	}
+	if !media.Allows(&claims) {
+		writeProblem(w, http.StatusForbidden, "Forbidden", "Open this video from the course player of a course you are enrolled in.", r.URL.Path)
+		return false
+	}
+	return true
+}
+
 func (s *Server) serveSignedStreamURL(w http.ResponseWriter, r *http.Request, mediaID string) {
 	if _, err := uuid.Parse(mediaID); err != nil {
 		writeProblem(w, http.StatusBadRequest, "Bad Request", "media_id must be a valid UUID.", r.URL.Path)
+		return
+	}
+
+	if !s.authorizeStream(w, r, mediaID) {
 		return
 	}
 

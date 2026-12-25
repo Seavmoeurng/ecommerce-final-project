@@ -559,20 +559,27 @@ export default function LearnCoursePage() {
                     Auto-complete on video end
                   </label>
                 </div>
-                <Button
-                  size="sm"
-                  variant={activeLecture.is_completed ? "outline" : "default"}
-                  onClick={() =>
-                    void saveProgress(
-                      activeLecture.id,
-                      activeLecture.watched_seconds,
-                      !activeLecture.is_completed
-                    )
-                  }
-                >
-                  <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" />
-                  {activeLecture.is_completed ? "Completed" : "Mark as complete"}
-                </Button>
+                {activeLecture.quiz && !activeLecture.is_completed ? (
+                  <span className="font-bold text-[var(--udemy-muted)]">
+                    Score {activeLecture.quiz.passing_score}% or more on the quiz to complete this
+                    lecture
+                  </span>
+                ) : (
+                  <Button
+                    size="sm"
+                    variant={activeLecture.is_completed ? "outline" : "default"}
+                    onClick={() =>
+                      void saveProgress(
+                        activeLecture.id,
+                        activeLecture.watched_seconds,
+                        !activeLecture.is_completed
+                      )
+                    }
+                  >
+                    <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" />
+                    {activeLecture.is_completed ? "Completed" : "Mark as complete"}
+                  </Button>
+                )}
               </div>
 
               {/* Bottom Tabs */}
@@ -909,6 +916,12 @@ export default function LearnCoursePage() {
                           <input
                             type="checkbox"
                             checked={lec.is_completed}
+                            disabled={Boolean(lec.quiz) && !lec.is_completed}
+                            title={
+                              lec.quiz && !lec.is_completed
+                                ? "Pass the quiz to complete this lecture"
+                                : undefined
+                            }
                             onChange={(e) =>
                               void saveProgress(
                                 lec.id,

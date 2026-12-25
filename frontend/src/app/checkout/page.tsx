@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, CreditCard, Lock, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,11 @@ import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCart } from "@/contexts/CartContext";
 import { ApiError, apiRequest } from "@/lib/api";
-import type { CheckoutResponse, PaymentCompletionResponse } from "@/lib/types";
+import type {
+  CheckoutResponse,
+  PaymentCompletionResponse,
+  PaymentConfig,
+} from "@/lib/types";
 import { formatPrice } from "@/lib/utils";
 
 export default function CheckoutPage() {
@@ -18,6 +22,13 @@ export default function CheckoutPage() {
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [completed, setCompleted] = useState<PaymentCompletionResponse | null>(null);
+  const [config, setConfig] = useState<PaymentConfig | null>(null);
+
+  useEffect(() => {
+    apiRequest<PaymentConfig>("/orders/payment-config", { skipAuth: true })
+      .then(setConfig)
+      .catch(() => setError("Payment options could not be loaded. Refresh the page to try again."));
+  }, []);
 
   if (!user) {
     return (
@@ -75,6 +86,8 @@ export default function CheckoutPage() {
     );
   }
 
+  const isFree = cart.total === 0;
+
   const handleCheckout = async (mode: "sandbox" | "stripe") => {
     setProcessing(true);
     setError(null);
@@ -84,7 +97,11 @@ export default function CheckoutPage() {
         body: JSON.stringify({ coupon_code: cart.coupon_code }),
       });
 
-      if (mode === "stripe" && checkoutRes.stripe_checkout_url) {
+      if (mode === "stripe") {
+        if (!checkoutRes.stripe_checkout_url) {
+          setError("Stripe Checkout is unavailable right now. You have not been charged.");
+          return;
+        }
         window.location.href = checkoutRes.stripe_checkout_url;
         return;
       }
@@ -127,29 +144,41 @@ export default function CheckoutPage() {
                 <CreditCard className="h-5 w-5" /> Payment Method
               </h2>
               <p className="mt-2 text-sm text-[var(--udemy-muted)]">
-                Complete your purchase in 1 click using the local Sandbox Payment simulator or Stripe Checkout.
+                {isFree
+                  ? "Nothing to pay. Confirm to unlock your courses."
+                  : config?.sandbox_enabled
+                    ? "Pay with the test Sandbox simulator (no real money) or Stripe Checkout."
+                    : "Pay securely with Stripe Checkout."}
               </p>
 
               <div className="mt-5 space-y-3">
-                <Button
-                  size="lg"
-                  className="w-full"
-                  disabled={processing}
-                  onClick={() => void handleCheckout("sandbox")}
-                >
-                  {processing
-                    ? "Processing payment..."
-                    : `1-Click Sandbox Instant Pay (${formatPrice(cart.total)})`}
-                </Button>
-                <Button
-                  size="lg"
-                  variant="outline"
-                  className="w-full"
-                  disabled={processing}
-                  onClick={() => void handleCheckout("stripe")}
-                >
-                  Stripe Checkout (Falls back to Sandbox if unconfigured)
-                </Button>
+                {isFree || config?.sandbox_enabled ? (
+                  <Button
+                    size="lg"
+                    className="w-full"
+                    disabled={processing}
+                    onClick={() => void handleCheckout("sandbox")}
+                  >
+                    {processing
+                      ? "Processing payment..."
+                      : isFree
+                        ? "Enroll for free"
+                        : `1-Click Sandbox Instant Pay (${formatPrice(cart.total)})`}
+                  </Button>
+                ) : null}
+                {!isFree && config ? (
+                  <Button
+                    size="lg"
+                    variant={config.sandbox_enabled ? "outline" : "default"}
+                    className="w-full"
+                    disabled={processing || !config.stripe_enabled}
+                    onClick={() => void handleCheckout("stripe")}
+                  >
+                    {config.stripe_enabled
+                      ? "Pay with Stripe Checkout"
+                      : "Stripe Checkout (not configured)"}
+                  </Button>
+                ) : null}
               </div>
             </div>
 

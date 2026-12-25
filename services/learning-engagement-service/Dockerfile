@@ -18,6 +18,7 @@ COPY services/learning-engagement-service/app ./app
 COPY services/learning-engagement-service/seed.py ./seed.py
 COPY services/learning-engagement-service/entrypoint.sh ./entrypoint.sh
 COPY proto ./proto
+RUN python -m grpc_tools.protoc -I proto --python_out=. --grpc_python_out=. proto/media_service.proto
 
 RUN sed -i 's/\r$//' /app/entrypoint.sh && chmod +x /app/entrypoint.sh
 

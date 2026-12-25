@@ -144,6 +144,18 @@ class InternalCourseResponse(BaseModel):
     sections: list[SectionResponse] = Field(default_factory=list)
 
 
+class InternalLectureResponse(BaseModel):
+    id: uuid.UUID
+    course_id: uuid.UUID
+    instructor_id: uuid.UUID
+
+
+class InternalMediaResponse(BaseModel):
+    media_id: uuid.UUID
+    instructor_ids: list[uuid.UUID]
+    is_public_preview: bool
+
+
 class CourseCreateRequest(BaseModel):
     title: str = Field(min_length=3, max_length=255)
     category_id: uuid.UUID
@@ -192,6 +204,19 @@ class LectureCreateRequest(BaseModel):
     duration_sec: int = Field(default=0, ge=0)
     is_free_preview: bool = False
     sort_order: int | None = Field(default=None, ge=0)
+
+
+class SectionUpdateRequest(BaseModel):
+    title: str = Field(min_length=1, max_length=255)
+
+
+class LectureUpdateRequest(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=255)
+    article_content: str | None = None
+    media_id: uuid.UUID | None = None
+    video_hls_url: str | None = Field(default=None, max_length=1024)
+    duration_sec: int | None = Field(default=None, ge=0)
+    is_free_preview: bool | None = None
 
 
 class CourseReviewRequest(BaseModel):

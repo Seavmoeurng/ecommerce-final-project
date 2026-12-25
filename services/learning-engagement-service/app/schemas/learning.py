@@ -64,6 +64,12 @@ class QuizUpsertRequest(BaseModel):
     passing_score: int = Field(default=70, ge=1, le=100)
 
 
+class QuizManageResponse(BaseModel):
+    lecture_id: uuid.UUID
+    passing_score: int
+    questions_payload: list[QuizQuestionWithAnswer]
+
+
 class LearnLectureItem(BaseModel):
     id: uuid.UUID
     section_id: uuid.UUID

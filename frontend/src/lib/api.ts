@@ -1,4 +1,4 @@
-import type { AuthResponse, ProblemDetails } from "./types";
+import type { AuthResponse, PresignUploadResponse, ProblemDetails } from "./types";
 
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
@@ -164,4 +164,21 @@ export function uploadFileToPresignedUrl(
     xhr.onerror = () => reject(new Error("Network error during MinIO upload."));
     xhr.send(file);
   });
+}
+
+/** Uploads a lecture video, queues its HLS transcode and returns the new media ID. */
+export async function uploadLectureVideo(
+  file: File,
+  onProgress?: (percent: number) => void
+): Promise<string> {
+  const presign = await apiRequest<PresignUploadResponse>("/media/presign-upload", {
+    method: "POST",
+    body: JSON.stringify({}),
+  });
+  await uploadFileToPresignedUrl(presign.upload_url, file, onProgress);
+  await apiRequest(`/media/${presign.media_id}/done`, {
+    method: "POST",
+    body: JSON.stringify({ object_key: presign.object_key }),
+  });
+  return presign.media_id;
 }

@@ -31,8 +31,10 @@ from app.schemas.catalog import (
     InstructorInfo,
     LectureCreateRequest,
     LectureResponse,
+    LectureUpdateRequest,
     SectionActionRequest,
     SectionResponse,
+    SectionUpdateRequest,
 )
 
 router = APIRouter(prefix="/api/v1/instructor", tags=["Instructor Studio"])
@@ -73,6 +75,71 @@ async def _get_owned_course(
             detail="You do not own this course.",
         )
     return course
+
+
+async def _get_owned_section(
+    db: AsyncSession, section_id: uuid.UUID, instructor_id: uuid.UUID
+) -> Section:
+    stmt = (
+        select(Section)
+        .options(selectinload(Section.course), selectinload(Section.lectures))
+        .where(Section.id == section_id)
+    )
+    section = (await db.execute(stmt)).scalar_one_or_none()
+    if section is None:
+        raise ProblemException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            title="Not Found",
+            detail=f"Section {section_id} was not found.",
+        )
+    if section.course.instructor_id != instructor_id:
+        raise ProblemException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            title="Forbidden",
+            detail="You do not own the course containing this section.",
+        )
+    return section
+
+
+async def _get_owned_lecture(
+    db: AsyncSession, lecture_id: uuid.UUID, instructor_id: uuid.UUID
+) -> Lecture:
+    stmt = (
+        select(Lecture)
+        .options(selectinload(Lecture.section).selectinload(Section.course))
+        .where(Lecture.id == lecture_id)
+    )
+    lecture = (await db.execute(stmt)).scalar_one_or_none()
+    if lecture is None:
+        raise ProblemException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            title="Not Found",
+            detail=f"Lecture {lecture_id} was not found.",
+        )
+    if lecture.section.course.instructor_id != instructor_id:
+        raise ProblemException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            title="Forbidden",
+            detail="You do not own the course containing this lecture.",
+        )
+    return lecture
+
+
+async def _ensure_lectures_remain(db: AsyncSession, course: Course, removing: int) -> None:
+    """A course that is published or under review must keep at least one lecture."""
+    if course.status == CourseStatus.DRAFT or removing == 0:
+        return
+    total = await db.scalar(
+        select(func.count(Lecture.id))
+        .join(Section, Lecture.section_id == Section.id)
+        .where(Section.course_id == course.id)
+    )
+    if int(total or 0) <= removing:
+        raise ProblemException(
+            status_code=status.HTTP_409_CONFLICT,
+            title="Conflict",
+            detail="A published or submitted course must keep at least one lecture.",
+        )
 
 
 async def _to_course_detail(course: Course) -> CourseDetailResponse:
@@ -242,6 +309,24 @@ async def update_course(
     return await _to_course_detail(loaded)
 
 
+@router.delete("/courses/{course_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_course(
+    course_id: uuid.UUID,
+    current_user: CurrentUser = Depends(require_instructor),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    course = await _get_owned_course(db, course_id, current_user.id, load_curriculum=True)
+    if course.total_students > 0:
+        raise ProblemException(
+            status_code=status.HTTP_409_CONFLICT,
+            title="Conflict",
+            detail="This course has enrolled students, so it cannot be deleted.",
+        )
+    await db.delete(course)
+    await db.commit()
+    await invalidate_catalog_cache()
+
+
 @router.post("/courses/{course_id}/submit", response_model=CourseDetailResponse)
 async def submit_course_for_review(
     course_id: uuid.UUID,
@@ -390,6 +475,82 @@ async def create_lecture(
         await invalidate_catalog_cache()
 
     return LectureResponse.model_validate(lecture)
+
+
+@router.patch("/sections/{section_id}", response_model=SectionResponse)
+async def update_section(
+    section_id: uuid.UUID,
+    payload: SectionUpdateRequest,
+    current_user: CurrentUser = Depends(require_instructor),
+    db: AsyncSession = Depends(get_db),
+) -> SectionResponse:
+    section = await _get_owned_section(db, section_id, current_user.id)
+    section.title = payload.title.strip()
+    await db.commit()
+    if section.course.status == CourseStatus.PUB:
+        await invalidate_catalog_cache()
+    return SectionResponse.model_validate(section)
+
+
+@router.delete("/sections/{section_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_section(
+    section_id: uuid.UUID,
+    current_user: CurrentUser = Depends(require_instructor),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    section = await _get_owned_section(db, section_id, current_user.id)
+    course = section.course
+    await _ensure_lectures_remain(db, course, removing=len(section.lectures))
+    await db.delete(section)
+    await db.commit()
+    if course.status == CourseStatus.PUB:
+        await invalidate_catalog_cache()
+
+
+@router.patch("/lectures/{lecture_id}", response_model=LectureResponse)
+async def update_lecture(
+    lecture_id: uuid.UUID,
+    payload: LectureUpdateRequest,
+    current_user: CurrentUser = Depends(require_instructor),
+    db: AsyncSession = Depends(get_db),
+) -> LectureResponse:
+    lecture = await _get_owned_lecture(db, lecture_id, current_user.id)
+    updates = payload.model_dump(exclude_unset=True)
+
+    for field in ("title", "duration_sec", "is_free_preview"):
+        if updates.get(field) is not None:
+            value = updates[field]
+            setattr(lecture, field, value.strip() if field == "title" else value)
+    if "article_content" in updates:
+        lecture.article_content = updates["article_content"]
+
+    # A lecture has one video source: an uploaded asset or an external URL.
+    if updates.get("media_id") is not None and updates["media_id"] != lecture.media_id:
+        lecture.media_id = updates["media_id"]
+        lecture.video_hls_url = None
+    elif updates.get("video_hls_url"):
+        lecture.video_hls_url = updates["video_hls_url"].strip()
+        lecture.media_id = None
+
+    await db.commit()
+    if lecture.section.course.status == CourseStatus.PUB:
+        await invalidate_catalog_cache()
+    return LectureResponse.model_validate(lecture)
+
+
+@router.delete("/lectures/{lecture_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_lecture(
+    lecture_id: uuid.UUID,
+    current_user: CurrentUser = Depends(require_instructor),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    lecture = await _get_owned_lecture(db, lecture_id, current_user.id)
+    course = lecture.section.course
+    await _ensure_lectures_remain(db, course, removing=1)
+    await db.delete(lecture)
+    await db.commit()
+    if course.status == CourseStatus.PUB:
+        await invalidate_catalog_cache()
 
 
 def _category_slug(name: str) -> str:

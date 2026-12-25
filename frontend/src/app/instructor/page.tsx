@@ -9,11 +9,20 @@ import {
   DollarSign,
   Film,
   FolderPlus,
+  Pencil,
   Plus,
   Send,
+  Trash2,
   UploadCloud,
   Users,
 } from "lucide-react";
+import { EditCourseDialog } from "@/components/instructor/EditCourseDialog";
+import { EditLectureDialog } from "@/components/instructor/EditLectureDialog";
+import {
+  buildQuizPayload,
+  emptyQuizDraft,
+  QuizEditor,
+} from "@/components/instructor/QuizEditor";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,15 +30,15 @@ import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { useAuth } from "@/contexts/AuthContext";
-import { ApiError, apiRequest, uploadFileToPresignedUrl } from "@/lib/api";
+import { ApiError, apiRequest, uploadLectureVideo } from "@/lib/api";
 import type {
   CategoryNode,
   CategoryProposalItem,
   CourseDetail,
   CourseLevel,
   CourseListItem,
+  Lecture,
   LectureContentType,
-  PresignUploadResponse,
   Section,
 } from "@/lib/types";
 import { formatPrice } from "@/lib/utils";
@@ -58,16 +67,11 @@ export default function InstructorStudioPage() {
   const [lecType, setLecType] = useState<LectureContentType>("VID");
   const [lecArticle, setLecArticle] = useState("");
   const [lecPreview, setLecPreview] = useState(true);
-  const [quizPassingScore, setQuizPassingScore] = useState(70);
-  const [quizQuestions, setQuizQuestions] = useState<
-    { question: string; options: [string, string, string, string]; correct_index: number }[]
-  >([
-    {
-      question: "",
-      options: ["", "", "", ""],
-      correct_index: 0,
-    },
-  ]);
+  const [quizDraft, setQuizDraft] = useState(emptyQuizDraft);
+
+  // Edit dialogs
+  const [editingCourse, setEditingCourse] = useState(false);
+  const [editingLecture, setEditingLecture] = useState<Lecture | null>(null);
 
   // Direct MinIO MP4 Upload or YouTube Video URL
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -208,18 +212,10 @@ export default function InstructorStudioPage() {
     setUploadPct(0);
     setErrorMsg(null);
     try {
-      const presign = await apiRequest<PresignUploadResponse>(
-        "/media/presign-upload",
-        { method: "POST", body: JSON.stringify({}) }
-      );
-      await uploadFileToPresignedUrl(presign.upload_url, selectedFile, setUploadPct);
-      await apiRequest(`/media/${presign.media_id}/done`, {
-        method: "POST",
-        body: JSON.stringify({ object_key: presign.object_key }),
-      });
-      setUploadedMediaId(presign.media_id);
+      const mediaId = await uploadLectureVideo(selectedFile, setUploadPct);
+      setUploadedMediaId(mediaId);
       setStatusMsg(
-        `Uploaded to MinIO & queued FFmpeg HLS transcode (media_id: ${presign.media_id}).`
+        `Uploaded to MinIO & queued FFmpeg HLS transcode (media_id: ${mediaId}).`
       );
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Upload failed.");
@@ -233,14 +229,10 @@ export default function InstructorStudioPage() {
     if (!selectedCourse || !activeSectionId || !lecTitle.trim()) return;
     setErrorMsg(null);
 
-    if (lecType === "QUIZ") {
-      const validQuestions = quizQuestions.filter(
-        (q) => q.question.trim() && q.options.filter((o) => o.trim()).length >= 2
-      );
-      if (validQuestions.length === 0) {
-        setErrorMsg("Add at least one quiz question with at least two answer options.");
-        return;
-      }
+    const quiz = lecType === "QUIZ" ? buildQuizPayload(quizDraft) : null;
+    if (quiz?.error) {
+      setErrorMsg(quiz.error);
+      return;
     }
 
     try {
@@ -262,24 +254,10 @@ export default function InstructorStudioPage() {
         }
       );
 
-      if (lecType === "QUIZ") {
-        const payloadQuestions = quizQuestions
-          .filter((q) => q.question.trim())
-          .map((q, idx) => {
-            const cleanedOptions = q.options.map((o) => o.trim()).filter(Boolean);
-            return {
-              id: `q${idx + 1}`,
-              question: q.question.trim(),
-              options: cleanedOptions,
-              correct_index: Math.min(q.correct_index, Math.max(0, cleanedOptions.length - 1)),
-            };
-          });
+      if (quiz) {
         await apiRequest(`/lectures/${lec.id}/quiz`, {
           method: "PUT",
-          body: JSON.stringify({
-            passing_score: quizPassingScore,
-            questions_payload: payloadQuestions,
-          }),
+          body: JSON.stringify(quiz.payload),
         });
       }
 
@@ -289,7 +267,7 @@ export default function InstructorStudioPage() {
       setYoutubeVideoUrl("");
       setSelectedFile(null);
       setUploadPct(0);
-      setQuizQuestions([{ question: "", options: ["", "", "", ""], correct_index: 0 }]);
+      setQuizDraft(emptyQuizDraft());
       setSelectedCourse((prev) =>
         prev
           ? {
@@ -366,6 +344,74 @@ export default function InstructorStudioPage() {
         err instanceof ApiError ? err.detail : "Could not update course category."
       );
     }
+  };
+
+  const reloadSelectedCourse = async (message: string) => {
+    if (!selectedCourse) return;
+    const detail = await apiRequest<CourseDetail>(`/instructor/courses/${selectedCourse.id}`);
+    setSelectedCourse(detail);
+    setActiveSectionId((prev) =>
+      detail.sections.some((s) => s.id === prev) ? prev : (detail.sections[0]?.id ?? "")
+    );
+    setStatusMsg(message);
+  };
+
+  const runEdit = async (action: () => Promise<void>) => {
+    setErrorMsg(null);
+    setStatusMsg(null);
+    try {
+      await action();
+    } catch (err) {
+      setErrorMsg(err instanceof ApiError ? err.detail : "The change could not be saved.");
+    }
+  };
+
+  const handleDeleteCourse = () => {
+    if (!selectedCourse) return;
+    const { id, title: courseTitle } = selectedCourse;
+    if (!window.confirm(`Delete "${courseTitle}" and all its lectures? This cannot be undone.`)) {
+      return;
+    }
+    void runEdit(async () => {
+      await apiRequest(`/instructor/courses/${id}`, { method: "DELETE" });
+      setSelectedCourse(null);
+      await loadCourses();
+      setStatusMsg(`Deleted "${courseTitle}".`);
+    });
+  };
+
+  const handleRenameSection = (sec: Section) => {
+    const next = window.prompt("Section title", sec.title)?.trim();
+    if (!next || next === sec.title) return;
+    void runEdit(async () => {
+      await apiRequest(`/instructor/sections/${sec.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ title: next }),
+      });
+      await reloadSelectedCourse("Section renamed.");
+    });
+  };
+
+  const handleDeleteSection = (sec: Section) => {
+    if (
+      !window.confirm(
+        `Delete section "${sec.title}" and its ${sec.lectures.length} lecture(s)? This cannot be undone.`
+      )
+    ) {
+      return;
+    }
+    void runEdit(async () => {
+      await apiRequest(`/instructor/sections/${sec.id}`, { method: "DELETE" });
+      await reloadSelectedCourse("Section deleted.");
+    });
+  };
+
+  const handleDeleteLecture = (lec: Lecture) => {
+    if (!window.confirm(`Delete lecture "${lec.title}"? This cannot be undone.`)) return;
+    void runEdit(async () => {
+      await apiRequest(`/instructor/lectures/${lec.id}`, { method: "DELETE" });
+      await reloadSelectedCourse("Lecture deleted.");
+    });
   };
 
   const handleSubmitForReview = async () => {
@@ -663,11 +709,19 @@ export default function InstructorStudioPage() {
                   ) : null}
                 </div>
 
-                {selectedCourse.status === "DRAFT" ? (
-                  <Button onClick={() => void handleSubmitForReview()}>
-                    <Send className="mr-1.5 h-4 w-4" /> Submit for Review
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="outline" onClick={() => setEditingCourse(true)}>
+                    <Pencil className="mr-1.5 h-4 w-4" /> Edit Course
                   </Button>
-                ) : null}
+                  <Button variant="outline" onClick={handleDeleteCourse}>
+                    <Trash2 className="mr-1.5 h-4 w-4" /> Delete Course
+                  </Button>
+                  {selectedCourse.status === "DRAFT" ? (
+                    <Button onClick={() => void handleSubmitForReview()}>
+                      <Send className="mr-1.5 h-4 w-4" /> Submit for Review
+                    </Button>
+                  ) : null}
+                </div>
               </div>
 
               {/* Course Category Switcher */}
@@ -755,14 +809,50 @@ export default function InstructorStudioPage() {
                           >
                             <ArrowDown className="h-3.5 w-3.5" />
                           </button>
+                          <button
+                            type="button"
+                            onClick={() => handleRenameSection(sec)}
+                            className="border border-[var(--udemy-border)] bg-white p-1"
+                            title="Rename section"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteSection(sec)}
+                            className="border border-[var(--udemy-border)] bg-white p-1 text-red-700"
+                            title="Delete section"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
                         </div>
                       </div>
                       {sec.lectures.length > 0 ? (
                         <ul className="mt-2 space-y-1 pl-4 text-xs text-[var(--udemy-muted)]">
                           {sec.lectures.map((l) => (
-                            <li key={l.id}>
-                              • [{l.content_type}] {l.title}
-                              {l.media_id ? ` (media: ${l.media_id.slice(0, 8)}...)` : ""}
+                            <li key={l.id} className="flex items-center justify-between gap-2">
+                              <span>
+                                • [{l.content_type}] {l.title}
+                                {l.media_id ? ` (media: ${l.media_id.slice(0, 8)}...)` : ""}
+                              </span>
+                              <span className="flex shrink-0 gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => setEditingLecture(l)}
+                                  className="border border-[var(--udemy-border)] bg-white p-1 text-[var(--udemy-black)]"
+                                  title="Edit lecture"
+                                >
+                                  <Pencil className="h-3.5 w-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteLecture(l)}
+                                  className="border border-[var(--udemy-border)] bg-white p-1 text-red-700"
+                                  title="Delete lecture"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </span>
                             </li>
                           ))}
                         </ul>
@@ -864,111 +954,7 @@ export default function InstructorStudioPage() {
                     ) : null}
 
                     {lecType === "QUIZ" ? (
-                      <div className="space-y-3 border border-[var(--udemy-border)] bg-[var(--udemy-surface)] p-4">
-                        <div className="flex items-center justify-between gap-3">
-                          <span className="text-xs font-bold uppercase text-[var(--udemy-black)]">
-                            Quiz Questions ({quizQuestions.length})
-                          </span>
-                          <label className="flex items-center gap-2 text-xs font-semibold">
-                            Passing %:
-                            <input
-                              type="number"
-                              min={1}
-                              max={100}
-                              value={quizPassingScore}
-                              onChange={(e) => setQuizPassingScore(Number(e.target.value) || 70)}
-                              className="w-16 border border-[var(--udemy-black)] bg-white px-2 py-1 text-xs"
-                            />
-                          </label>
-                        </div>
-
-                        {quizQuestions.map((q, qIdx) => (
-                          <div
-                            key={qIdx}
-                            className="space-y-2 border border-[var(--udemy-border)] bg-white p-3"
-                          >
-                            <div className="flex items-center justify-between gap-2">
-                              <Input
-                                value={q.question}
-                                onChange={(e) =>
-                                  setQuizQuestions((prev) =>
-                                    prev.map((item, idx) =>
-                                      idx === qIdx ? { ...item, question: e.target.value } : item
-                                    )
-                                  )
-                                }
-                                placeholder={`Question ${qIdx + 1}`}
-                                className="h-9 text-xs"
-                              />
-                              {quizQuestions.length > 1 ? (
-                                <Button
-                                  type="button"
-                                  size="sm"
-                                  variant="outline"
-                                  onClick={() =>
-                                    setQuizQuestions((prev) => prev.filter((_, idx) => idx !== qIdx))
-                                  }
-                                >
-                                  Remove
-                                </Button>
-                              ) : null}
-                            </div>
-                            <div className="grid gap-2 sm:grid-cols-2">
-                              {q.options.map((opt, oIdx) => (
-                                <div key={oIdx} className="flex items-center gap-1.5">
-                                  <input
-                                    type="radio"
-                                    name={`correct_${qIdx}`}
-                                    checked={q.correct_index === oIdx}
-                                    onChange={() =>
-                                      setQuizQuestions((prev) =>
-                                        prev.map((item, idx) =>
-                                          idx === qIdx ? { ...item, correct_index: oIdx } : item
-                                        )
-                                      )
-                                    }
-                                    title="Mark as correct answer"
-                                  />
-                                  <Input
-                                    value={opt}
-                                    onChange={(e) =>
-                                      setQuizQuestions((prev) =>
-                                        prev.map((item, idx) => {
-                                          if (idx !== qIdx) return item;
-                                          const nextOpts = [...item.options] as [
-                                            string,
-                                            string,
-                                            string,
-                                            string,
-                                          ];
-                                          nextOpts[oIdx] = e.target.value;
-                                          return { ...item, options: nextOpts };
-                                        })
-                                      )
-                                    }
-                                    placeholder={`Option ${oIdx + 1}${oIdx < 2 ? " (required)" : ""}`}
-                                    className="h-8 text-xs"
-                                  />
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        ))}
-
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          onClick={() =>
-                            setQuizQuestions((prev) => [
-                              ...prev,
-                              { question: "", options: ["", "", "", ""], correct_index: 0 },
-                            ])
-                          }
-                        >
-                          <Plus className="mr-1 h-3.5 w-3.5" /> Add Question
-                        </Button>
-                      </div>
+                      <QuizEditor draft={quizDraft} onChange={setQuizDraft} />
                     ) : null}
 
                     <label className="flex items-center gap-2 text-xs font-semibold">
@@ -990,6 +976,32 @@ export default function InstructorStudioPage() {
           )}
         </div>
       </div>
+
+      {editingCourse && selectedCourse ? (
+        <EditCourseDialog
+          key={selectedCourse.id}
+          course={selectedCourse}
+          onClose={() => setEditingCourse(false)}
+          onSaved={(updated) => {
+            setEditingCourse(false);
+            setSelectedCourse(updated);
+            setStatusMsg("Course details saved.");
+            void loadCourses();
+          }}
+        />
+      ) : null}
+
+      {editingLecture ? (
+        <EditLectureDialog
+          key={editingLecture.id}
+          lecture={editingLecture}
+          onClose={() => setEditingLecture(null)}
+          onSaved={() => {
+            setEditingLecture(null);
+            void runEdit(() => reloadSelectedCourse("Lecture saved."));
+          }}
+        />
+      ) : null}
 
       {/* Request New Category Modal */}
       <Dialog

@@ -6,8 +6,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.auth import CurrentUser, get_current_user, require_instructor_or_admin
-from app.core.clients import fetch_course, fetch_signed_stream_url
+from app.core.clients import fetch_course, fetch_lecture_owner
 from app.core.exceptions import ProblemException
+from app.core.media_client import fetch_signed_stream_url
 from app.core.progress_service import extract_lecture_ids, update_lecture_progress_and_certificate
 from app.db.session import get_db
 from app.models.learning import Enrollment, LectureProgress, Quiz
@@ -19,6 +20,7 @@ from app.schemas.learning import (
     LearnSectionItem,
     ProgressUpdateRequest,
     ProgressUpdateResponse,
+    QuizManageResponse,
     QuizPublicResponse,
     QuizQuestionPublic,
     QuizSubmitRequest,
@@ -121,7 +123,12 @@ async def get_course_player_data(
             stream_url = lec.get("video_hls_url")
             if lec.get("content_type") == "VID" and media_id_str:
                 # The HLS bucket is private, so the unsigned URL can never play.
-                stream_url = await fetch_signed_stream_url(media_id_str)
+                stream_url = await fetch_signed_stream_url(
+                    media_id_str,
+                    user_id=str(current_user.id),
+                    course_id=str(course_id),
+                    lecture_id=str(lid),
+                )
 
             quiz_obj = quiz_map.get(lid)
             quiz_public = None
@@ -184,6 +191,37 @@ async def get_course_player_data(
     )
 
 
+async def _require_quiz_passed(
+    db: AsyncSession, enrollment_id: uuid.UUID, lecture_id: uuid.UUID
+) -> None:
+    """A lecture with a quiz is completed only by passing it (see submit_quiz)."""
+    has_quiz = await db.scalar(select(Quiz.id).where(Quiz.lecture_id == lecture_id))
+    if has_quiz is None:
+        return
+    already_completed = await db.scalar(
+        select(LectureProgress.is_completed).where(
+            LectureProgress.enrollment_id == enrollment_id,
+            LectureProgress.lecture_id == lecture_id,
+        )
+    )
+    if not already_completed:
+        raise ProblemException(
+            status_code=status.HTTP_409_CONFLICT,
+            title="Conflict",
+            detail="Pass the quiz to complete this lecture.",
+        )
+
+
+async def _require_lecture_owner(current_user: CurrentUser, lecture_id: uuid.UUID) -> None:
+    owner_id = await fetch_lecture_owner(lecture_id)
+    if current_user.role != "ADMIN" and owner_id != current_user.id:
+        raise ProblemException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            title="Forbidden",
+            detail="You do not own the course containing this lecture.",
+        )
+
+
 @router.put(
     "/enrollments/{enrollment_id}/lectures/{lecture_id}/progress",
     response_model=ProgressUpdateResponse,
@@ -218,6 +256,9 @@ async def update_lecture_progress(
             title="Not Found",
             detail=f"Lecture {lecture_id} does not belong to enrolled course {enrollment.course_id}.",
         )
+
+    if payload.is_completed:
+        await _require_quiz_passed(db, enrollment.id, lecture_id)
 
     prog, cert = await update_lecture_progress_and_certificate(
         db,
@@ -342,13 +383,33 @@ async def submit_quiz(
     )
 
 
+@router.get("/lectures/{lecture_id}/quiz/manage", response_model=QuizManageResponse)
+async def get_quiz_for_editing(
+    lecture_id: uuid.UUID,
+    current_user: CurrentUser = Depends(require_instructor_or_admin),
+    db: AsyncSession = Depends(get_db),
+) -> QuizManageResponse:
+    await _require_lecture_owner(current_user, lecture_id)
+    quiz = (
+        await db.execute(select(Quiz).where(Quiz.lecture_id == lecture_id))
+    ).scalar_one_or_none()
+    if quiz is None:
+        raise ProblemException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            title="Not Found",
+            detail=f"No quiz exists for lecture {lecture_id}.",
+        )
+    return QuizManageResponse.model_validate(quiz, from_attributes=True)
+
+
 @router.put("/lectures/{lecture_id}/quiz", response_model=QuizPublicResponse)
 async def upsert_quiz(
     lecture_id: uuid.UUID,
     payload: QuizUpsertRequest,
-    _: CurrentUser = Depends(require_instructor_or_admin),
+    current_user: CurrentUser = Depends(require_instructor_or_admin),
     db: AsyncSession = Depends(get_db),
 ) -> QuizPublicResponse:
+    await _require_lecture_owner(current_user, lecture_id)
     quiz = (
         await db.execute(select(Quiz).where(Quiz.lecture_id == lecture_id))
     ).scalar_one_or_none()
