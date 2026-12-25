@@ -74,26 +74,34 @@ export default function CourseDetailPage() {
       .finally(() => setLoading(false));
   }, [slug, user]);
 
-  const openPreviewLecture = async (lec: Lecture) => {
-    setPreviewLecture(lec);
-    setPreviewStreamUrl(lec.video_hls_url);
-    if (lec.content_type === "VID" && lec.media_id) {
-      setPreviewLoading(true);
-      try {
-        const res = await apiRequest<{ stream_url: string }>(
-          `/lectures/${lec.media_id}/stream-url`,
-          { skipAuth: true }
-        );
-        if (res.stream_url) {
-          setPreviewStreamUrl(res.stream_url);
-        }
-      } catch {
-        // Keep fallback video_hls_url if media_id stream not found
-      } finally {
-        setPreviewLoading(false);
-      }
+  useEffect(() => {
+    setPreviewStreamUrl(null);
+    setPreviewLoading(false);
+    if (!previewLecture || previewLecture.content_type !== "VID") return;
+    if (!previewLecture.media_id) {
+      // External video (YouTube): there is nothing to sign.
+      setPreviewStreamUrl(previewLecture.video_hls_url);
+      return;
     }
-  };
+    let cancelled = false;
+    setPreviewLoading(true);
+    apiRequest<{ stream_url: string }>(
+      `/media/${previewLecture.media_id}/stream-url`,
+      { skipAuth: true }
+    )
+      .then((res) => {
+        if (!cancelled) setPreviewStreamUrl(res.stream_url);
+      })
+      .catch(() => {
+        // no stream yet: the player shows its "not available" message
+      })
+      .finally(() => {
+        if (!cancelled) setPreviewLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [previewLecture]);
 
   if (loading) {
     return (
@@ -320,7 +328,7 @@ export default function CourseDetailPage() {
                           {lec.is_free_preview ? (
                             <button
                               type="button"
-                              onClick={() => void openPreviewLecture(lec)}
+                              onClick={() => setPreviewLecture(lec)}
                               className="font-bold text-[var(--udemy-purple-deep)] underline"
                             >
                               Preview
@@ -448,6 +456,7 @@ export default function CourseDetailPage() {
               </div>
             ) : (
               <HlsPlayer
+                key={previewLecture.id}
                 src={previewStreamUrl}
                 title={previewLecture.title}
               />

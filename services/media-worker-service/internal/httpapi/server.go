@@ -12,21 +12,20 @@ import (
 	"github.com/google/uuid"
 	"github.com/udemy-lms/media-worker-service/internal/auth"
 	"github.com/udemy-lms/media-worker-service/internal/config"
+	"github.com/udemy-lms/media-worker-service/internal/hls"
 	"github.com/udemy-lms/media-worker-service/internal/queue"
 	"github.com/udemy-lms/media-worker-service/internal/storage"
 	"github.com/udemy-lms/media-worker-service/internal/store"
 )
 
-const (
-	presignTTL   = 15 * time.Minute
-	hlsStreamTTL = 2 * time.Hour
-)
+const presignTTL = 15 * time.Minute
 
 type Server struct {
 	cfg     config.Config
 	storage *storage.MinIOStorage
 	queue   *queue.RabbitClient
 	store   *store.RedisStore
+	signer  *hls.Signer
 }
 
 type problemDetails struct {
@@ -37,12 +36,13 @@ type problemDetails struct {
 	Instance string `json:"instance"`
 }
 
-func NewServer(cfg config.Config, storage *storage.MinIOStorage, queue *queue.RabbitClient, store *store.RedisStore) *Server {
+func NewServer(cfg config.Config, storage *storage.MinIOStorage, queue *queue.RabbitClient, store *store.RedisStore, signer *hls.Signer) *Server {
 	return &Server{
 		cfg:     cfg,
 		storage: storage,
 		queue:   queue,
 		store:   store,
+		signer:  signer,
 	}
 }
 
@@ -50,7 +50,6 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/health", s.handleHealth)
 	mux.HandleFunc("/api/v1/media/presign-upload", s.handlePresignUpload)
-	mux.HandleFunc("/api/v1/media/hls/", s.handleServeHLS)
 	mux.HandleFunc("/api/v1/media/", s.handleMediaSubroutes)
 	mux.HandleFunc("/api/v1/lectures/", s.handleLectureStreamURL)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
@@ -191,6 +190,11 @@ func (s *Server) handleMediaSubroutes(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if mediaID, playlist, ok := strings.Cut(trimmed, "/hls/"); ok && r.Method == http.MethodGet {
+		s.serveSignedPlaylist(w, r, mediaID, playlist)
+		return
+	}
+
 	writeProblem(w, http.StatusNotFound, "Not Found", fmt.Sprintf("Route %s %s was not found.", r.Method, r.URL.Path), r.URL.Path)
 }
 
@@ -264,14 +268,13 @@ func (s *Server) serveSignedStreamURL(w http.ResponseWriter, r *http.Request, me
 		return
 	}
 
-	manifestKey := fmt.Sprintf("%s/master.m3u8", mediaID)
+	manifestKey := mediaID + "/" + hls.MasterPlaylist
 	if _, err := s.storage.StatObject(r.Context(), s.storage.HLSBucket, manifestKey); err != nil {
 		writeProblem(w, http.StatusNotFound, "Not Found", fmt.Sprintf("HLS stream for media %s is not ready or does not exist.", mediaID), r.URL.Path)
 		return
 	}
 
-	token := auth.SignHLSPath(mediaID, s.cfg.JWTAccessSecret, hlsStreamTTL)
-	signedURL := fmt.Sprintf("%s/api/v1/media/hls/%s/%s/master.m3u8", s.cfg.PublicGatewayURL, token, mediaID)
+	signedURL := s.signer.PlaylistURL(mediaID, hls.MasterPlaylist, time.Now().Add(hls.StreamTTL))
 
 	var durationSec int32
 	assetStatus := "READY"
@@ -285,70 +288,42 @@ func (s *Server) serveSignedStreamURL(w http.ResponseWriter, r *http.Request, me
 	writeJSON(w, http.StatusOK, map[string]any{
 		"media_id":           mediaID,
 		"stream_url":         signedURL,
-		"expires_in_seconds": int64(hlsStreamTTL.Seconds()),
+		"expires_in_seconds": int64(hls.StreamTTL.Seconds()),
 		"duration_sec":       durationSec,
 		"status":             assetStatus,
 	})
 }
 
-func (s *Server) handleServeHLS(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet && r.Method != http.MethodHead {
-		writeProblem(w, http.StatusMethodNotAllowed, "Method Not Allowed", "Only GET and HEAD are supported for HLS playback.", r.URL.Path)
+// serveSignedPlaylist returns a playlist whose child playlists and segments are all signed.
+func (s *Server) serveSignedPlaylist(w http.ResponseWriter, r *http.Request, mediaID, playlist string) {
+	if _, err := uuid.Parse(mediaID); err != nil || !hls.ValidPlaylistPath(playlist) {
+		writeProblem(w, http.StatusBadRequest, "Bad Request", "Invalid media ID or playlist path.", r.URL.Path)
 		return
 	}
 
-	// Path format: /api/v1/media/hls/{exp}.{sig}/{mediaID}/{relativeFilePath...}
-	rest := strings.TrimPrefix(r.URL.Path, "/api/v1/media/hls/")
-	parts := strings.SplitN(rest, "/", 3)
-	if len(parts) != 3 {
-		writeProblem(w, http.StatusBadRequest, "Bad Request", "Malformed HLS stream path.", r.URL.Path)
-		return
-	}
-	token, mediaID, relFile := parts[0], parts[1], parts[2]
-	if token == "" || mediaID == "" || relFile == "" || strings.Contains(relFile, "..") || strings.Contains(mediaID, "..") {
-		writeProblem(w, http.StatusBadRequest, "Bad Request", "Invalid HLS stream path.", r.URL.Path)
-		return
-	}
-	if !auth.VerifyHLSPath(token, mediaID, s.cfg.JWTAccessSecret) {
-		writeProblem(w, http.StatusForbidden, "Forbidden", "HLS stream token is invalid or has expired.", r.URL.Path)
+	query := r.URL.Query()
+	expires, ok := s.signer.Verify(mediaID, query.Get("expires"), query.Get("signature"), time.Now())
+	if !ok {
+		writeProblem(w, http.StatusForbidden, "Forbidden", "Stream URL signature is invalid or has expired.", r.URL.Path)
 		return
 	}
 
-	objectKey := fmt.Sprintf("%s/%s", mediaID, relFile)
-	stat, err := s.storage.StatObject(r.Context(), s.storage.HLSBucket, objectKey)
+	raw, err := s.storage.ReadObject(r.Context(), s.storage.HLSBucket, mediaID+"/"+playlist)
 	if err != nil {
-		writeProblem(w, http.StatusNotFound, "Not Found", "Requested HLS manifest or segment was not found.", r.URL.Path)
+		writeProblem(w, http.StatusNotFound, "Not Found", fmt.Sprintf("Playlist %s for media %s was not found.", playlist, mediaID), r.URL.Path)
 		return
 	}
 
-	contentType := stat.ContentType
-	switch {
-	case strings.HasSuffix(strings.ToLower(relFile), ".m3u8"):
-		contentType = "application/vnd.apple.mpegurl"
-	case strings.HasSuffix(strings.ToLower(relFile), ".ts"):
-		contentType = "video/mp2t"
-	case contentType == "":
-		contentType = "application/octet-stream"
-	}
-
-	w.Header().Set("Content-Type", contentType)
-	w.Header().Set("Cache-Control", "private, max-age=300")
-	if stat.Size > 0 {
-		w.Header().Set("Content-Length", fmt.Sprintf("%d", stat.Size))
-	}
-
-	if r.Method == http.MethodHead {
-		w.WriteHeader(http.StatusOK)
-		return
-	}
-
-	obj, err := s.storage.GetObject(r.Context(), s.storage.HLSBucket, objectKey)
+	ttl := max(time.Until(expires), time.Second)
+	body, err := s.signer.Rewrite(string(raw), mediaID, playlist, expires, func(relPath string) (string, error) {
+		return s.storage.PresignGet(r.Context(), s.storage.HLSBucket, mediaID+"/"+relPath, ttl)
+	})
 	if err != nil {
-		writeProblem(w, http.StatusInternalServerError, "Internal Server Error", "Failed to open HLS stream object.", r.URL.Path)
+		writeProblem(w, http.StatusInternalServerError, "Internal Server Error", fmt.Sprintf("Failed to sign playlist: %v", err), r.URL.Path)
 		return
 	}
-	defer obj.Close()
 
-	w.WriteHeader(http.StatusOK)
-	_, _ = io.Copy(w, obj)
+	w.Header().Set("Content-Type", "application/vnd.apple.mpegurl")
+	w.Header().Set("Cache-Control", "private, no-store")
+	_, _ = io.WriteString(w, body)
 }

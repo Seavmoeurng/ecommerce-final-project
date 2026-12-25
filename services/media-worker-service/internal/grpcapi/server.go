@@ -2,38 +2,33 @@ package grpcapi
 
 import (
 	"context"
-	"fmt"
 	"path/filepath"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
 	mediav1 "github.com/udemy-lms/media-worker-service/gen/media/v1"
-	"github.com/udemy-lms/media-worker-service/internal/auth"
-	"github.com/udemy-lms/media-worker-service/internal/config"
+	"github.com/udemy-lms/media-worker-service/internal/hls"
 	"github.com/udemy-lms/media-worker-service/internal/storage"
 	"github.com/udemy-lms/media-worker-service/internal/store"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
 
-const (
-	presignTTL   = 15 * time.Minute
-	hlsStreamTTL = 2 * time.Hour
-)
+const presignTTL = 15 * time.Minute
 
 type MediaServer struct {
 	mediav1.UnimplementedMediaServiceServer
-	cfg     config.Config
 	storage *storage.MinIOStorage
 	store   *store.RedisStore
+	signer  *hls.Signer
 }
 
-func NewMediaServer(cfg config.Config, storage *storage.MinIOStorage, store *store.RedisStore) *MediaServer {
+func NewMediaServer(storage *storage.MinIOStorage, store *store.RedisStore, signer *hls.Signer) *MediaServer {
 	return &MediaServer{
-		cfg:     cfg,
 		storage: storage,
 		store:   store,
+		signer:  signer,
 	}
 }
 
@@ -77,22 +72,19 @@ func (s *MediaServer) GetSignedStreamUrl(ctx context.Context, req *mediav1.Strea
 		if mediaID == "" {
 			return nil, status.Error(codes.InvalidArgument, "media_asset_id or hls_manifest_key is required")
 		}
-		objectKey = fmt.Sprintf("%s/master.m3u8", mediaID)
+		objectKey = mediaID + "/" + hls.MasterPlaylist
 	}
 	objectKey = strings.TrimPrefix(objectKey, s.storage.HLSBucket+"/")
+	keyMediaID, playlist, _ := strings.Cut(objectKey, "/")
+	if !hls.ValidPlaylistPath(playlist) {
+		return nil, status.Error(codes.InvalidArgument, "hls_manifest_key must look like <media_id>/master.m3u8")
+	}
 
 	if _, err := s.storage.StatObject(ctx, s.storage.HLSBucket, objectKey); err != nil {
 		return nil, status.Errorf(codes.NotFound, "HLS manifest %s not found: %v", objectKey, err)
 	}
 
-	prefix := mediaID
-	relFile := "master.m3u8"
-	if parts := strings.SplitN(objectKey, "/", 2); len(parts) == 2 {
-		prefix = parts[0]
-		relFile = parts[1]
-	}
-	token := auth.SignHLSPath(prefix, s.cfg.JWTAccessSecret, hlsStreamTTL)
-	signedURL := fmt.Sprintf("%s/api/v1/media/hls/%s/%s/%s", s.cfg.PublicGatewayURL, token, prefix, relFile)
+	signedURL := s.signer.PlaylistURL(keyMediaID, playlist, time.Now().Add(hls.StreamTTL))
 
 	var durationSec int32
 	transStatus := mediav1.TranscodingStatus_TRANSCODING_STATUS_READY
@@ -104,7 +96,7 @@ func (s *MediaServer) GetSignedStreamUrl(ctx context.Context, req *mediav1.Strea
 
 	return &mediav1.StreamUrlResponse{
 		SignedStreamUrl:   signedURL,
-		ExpiresInSeconds:  int64(hlsStreamTTL.Seconds()),
+		ExpiresInSeconds:  int64(hls.StreamTTL.Seconds()),
 		TranscodingStatus: transStatus,
 		DurationSeconds:   durationSec,
 	}, nil

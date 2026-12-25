@@ -83,15 +83,21 @@ def minio_request(
             target_url = urllib.parse.urlunsplit(
                 (parsed.scheme, MINIO_CONNECT_HOST, parsed.path, parsed.query, parsed.fragment)
             )
-        elif parsed.netloc in {"localhost:8000", "127.0.0.1:8000"}:
-            api_netloc = urllib.parse.urlsplit(BASE_URL).netloc
-            if api_netloc and api_netloc != parsed.netloc:
-                req_headers.setdefault("Host", parsed.netloc)
-                target_url = urllib.parse.urlunsplit(
-                    (parsed.scheme, api_netloc, parsed.path, parsed.query, parsed.fragment)
-                )
 
     return client.request(method, target_url, headers=req_headers, **kwargs)
+
+
+def fetch_playlist(client: httpx.Client, url: str, context: str) -> list[str]:
+    """Fetch an HLS playlist the way a browser does and return the URIs it lists."""
+    parsed = urllib.parse.urlsplit(url)
+    api_root = BASE_URL.removesuffix("/api/v1")
+    resp = client.get(f"{api_root}{parsed.path}?{parsed.query}", headers=api_headers())
+    assert_status(resp, 200, context)
+    assert_cors(resp)
+    assert resp.text.startswith("#EXTM3U"), resp.text[:200]
+    uris = [ln for ln in resp.text.splitlines() if ln.strip() and not ln.startswith("#")]
+    assert uris, f"{context}: playlist lists no URIs"
+    return uris
 
 
 def poll_until(
@@ -333,29 +339,17 @@ def main() -> int:
         assert_cors(stream_url_resp)
         signed_stream_url = str(stream_url_resp.json()["stream_url"])
 
-        manifest_resp = minio_request(storage_client, "GET", signed_stream_url)
-        assert_status(manifest_resp, 200, "Fetch signed HLS master.m3u8")
-        assert manifest_resp.text.lstrip().startswith("#EXTM3U"), manifest_resp.text[:200]
+        # Follow master -> renditions -> segments, exactly as a player would.
+        variants = fetch_playlist(api, signed_stream_url, "Fetch signed HLS master.m3u8")
+        assert len(variants) == 2, f"Expected 720p and 480p renditions, got {variants}"
+        for variant_url in variants:
+            for segment_url in fetch_playlist(api, variant_url, "Fetch signed HLS rendition"):
+                seg_resp = minio_request(storage_client, "GET", segment_url)
+                assert_status(seg_resp, 200, "Fetch signed HLS segment")
+                assert seg_resp.content[:1] == b"\x47", "Segment is not MPEG-TS"
 
-        child_rel = next(
-            line.strip()
-            for line in manifest_resp.text.splitlines()
-            if line.strip() and not line.startswith("#")
-        )
-        child_url = signed_stream_url.rsplit("/", 1)[0] + "/" + child_rel
-        child_resp = minio_request(storage_client, "GET", child_url)
-        assert_status(child_resp, 200, f"Fetch HLS child playlist {child_rel}")
-        assert child_resp.text.lstrip().startswith("#EXTM3U"), child_resp.text[:200]
-
-        seg_rel = next(
-            line.strip()
-            for line in child_resp.text.splitlines()
-            if line.strip() and not line.startswith("#")
-        )
-        seg_url = child_url.rsplit("/", 1)[0] + "/" + seg_rel
-        seg_resp = minio_request(storage_client, "GET", seg_url)
-        assert_status(seg_resp, 200, f"Fetch HLS video segment {seg_rel}")
-        assert len(seg_resp.content) > 1000, f"Unexpectedly small TS segment: {len(seg_resp.content)} bytes"
+        unsigned_resp = api.get(f"{BASE_URL}/media/{media_id}/hls/master.m3u8", headers=api_headers())
+        assert_status(unsigned_resp, 403, "Unsigned HLS playlist must be rejected")
 
         submit_resp = api.post(
             f"{BASE_URL}/instructor/courses/{course_id}/submit",
