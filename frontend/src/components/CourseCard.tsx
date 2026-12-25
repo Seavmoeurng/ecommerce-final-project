@@ -58,7 +58,7 @@ export function CourseCard({
   };
 
   return (
-    <div className="group flex h-full flex-col justify-between rounded-2xl border border-[#D1D7DC] bg-white p-3.5 shadow-sm transition-all duration-200 hover:border-[#B4BCC4] hover:shadow-md">
+    <div className="group flex h-full flex-col justify-between rounded-2xl border border-line bg-card p-3.5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-ink/50 hover:shadow-lg">
       <div>
         {/* Rounded Thumbnail + Top-Right Circular Wishlist Heart */}
         <div className="relative">
@@ -74,11 +74,11 @@ export function CourseCard({
             onClick={handleToggleWishlist}
             aria-label={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
             title={wishlisted ? "Saved in wishlist" : "Save to wishlist"}
-            className="absolute right-2.5 top-2.5 z-10 flex h-9 w-9 items-center justify-center rounded-full border-[1.5px] border-[#6D28D9] bg-white text-[#6D28D9] shadow-sm transition-transform duration-150 hover:scale-105 hover:bg-[#F5F3FF]"
+            className="absolute right-2.5 top-2.5 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-card text-brand-ink shadow-md transition-transform duration-150 hover:scale-105 hover:bg-brand-soft"
           >
             <Heart
               className={`h-4 w-4 ${
-                wishlisted ? "fill-[#6D28D9] text-[#6D28D9]" : "text-[#6D28D9]"
+                wishlisted ? "fill-brand-ink text-brand-ink" : "text-brand-ink"
               }`}
             />
           </button>
@@ -86,12 +86,12 @@ export function CourseCard({
 
         {/* Course Title & Instructor */}
         <Link href={`/courses/${course.slug}`} className="mt-3.5 block">
-          <h3 className="line-clamp-3 text-[17px] font-extrabold leading-snug tracking-tight text-[#1C1D1F] transition-colors group-hover:text-[#6D28D9]">
+          <h3 className="line-clamp-3 text-[17px] font-extrabold leading-snug tracking-tight text-ink transition-colors group-hover:text-brand-ink">
             {course.title}
           </h3>
-          <p className="mt-1.5 truncate text-xs text-[#6A6F73]">
+          <p className="mt-1.5 truncate text-xs text-muted">
             {course.category?.name
-              ? `${course.category.name} , ${course.instructor_name ?? "Expert Instructor"}`
+              ? `${course.category.name} · ${course.instructor_name ?? "Expert Instructor"}`
               : (course.instructor_name ?? "Expert Instructor")}
           </p>
         </Link>
@@ -99,29 +99,29 @@ export function CourseCard({
         {/* Pill Row 1: Trending now / Bestseller + Course */}
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
           {isTrending ? (
-            <span className="inline-flex items-center gap-1 rounded-md bg-[#FDE2E1] px-2 py-1 text-xs font-bold text-[#8C1D18]">
+            <span className="inline-flex items-center gap-1 rounded-full bg-danger-soft px-2.5 py-1 text-xs font-bold text-danger">
               <TrendingUp className="h-3.5 w-3.5 stroke-[2.25]" />
               <span>Trending now</span>
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1 rounded-md bg-[#C2E9EB] px-2 py-1 text-xs font-bold text-[#0D5257]">
+            <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2.5 py-1 text-xs font-bold text-success">
               <Award className="h-3.5 w-3.5 stroke-[2.25]" />
               <span>Bestseller</span>
             </span>
           )}
-          <span className="inline-flex items-center rounded-md border border-[#D1D7DC] bg-white px-2 py-1 text-xs font-medium text-[#6A6F73]">
+          <span className="inline-flex items-center rounded-full border border-line bg-card px-2.5 py-1 text-xs font-medium text-muted">
             Course
           </span>
         </div>
 
         {/* Pill Row 2: Star Rating + Ratings Count */}
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center gap-1 rounded-md border border-[#D1D7DC] bg-white px-2 py-0.5 text-xs font-semibold text-[#1C1D1F]">
-            <Star className="h-3.5 w-3.5 fill-[#B4690E] text-[#B4690E]" />
+          <span className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-ink">
+            <Star className="h-3.5 w-3.5 fill-rating text-rating" />
             <span>{course.avg_rating.toFixed(1)}</span>
           </span>
-          <span className="inline-flex items-center rounded-md border border-[#D1D7DC] bg-white px-2 py-0.5 text-xs font-medium text-[#6A6F73]">
-            {course.total_students.toLocaleString()} ratings
+          <span className="inline-flex items-center rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-medium text-muted">
+            {course.total_students.toLocaleString()} students
           </span>
         </div>
       </div>
@@ -130,10 +130,10 @@ export function CourseCard({
       <div className="mt-4 pt-1">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <p className="text-lg font-extrabold leading-tight text-[#1C1D1F]">
+            <p className="text-lg font-extrabold leading-tight text-ink">
               {formatPrice(course.price)}
             </p>
-            <p className="mt-0.5 text-sm text-[#6A6F73] line-through">
+            <p className="mt-0.5 text-sm text-muted line-through">
               {formatPrice(listPrice)}
             </p>
           </div>
@@ -142,10 +142,10 @@ export function CourseCard({
             type="button"
             disabled={adding}
             onClick={(e) => void handleCartAction(e)}
-            className={`shrink-0 rounded-lg border-[1.5px] px-4 py-2 text-sm font-bold transition-colors disabled:opacity-60 ${
+            className={`shrink-0 rounded-xl border px-4 py-2 text-sm font-bold transition-colors disabled:opacity-60 ${
               inCart
-                ? "border-[#6D28D9] bg-[#F5F3FF] text-[#6D28D9] hover:bg-[#EDE9FE]"
-                : "border-[#6D28D9] bg-white text-[#6D28D9] hover:bg-[#F5F3FF]"
+                ? "border-brand-ink bg-brand-soft text-brand-ink hover:bg-brand-soft"
+                : "border-brand bg-brand text-white hover:bg-brand-hover"
             }`}
           >
             {inCart ? "Go to cart" : adding ? "Adding..." : "Add to cart"}
@@ -153,7 +153,7 @@ export function CourseCard({
         </div>
 
         {errorMsg ? (
-          <p className="mt-1.5 text-right text-[11px] font-semibold text-red-600">
+          <p className="mt-1.5 text-right text-[11px] font-semibold text-danger">
             {errorMsg}
           </p>
         ) : null}

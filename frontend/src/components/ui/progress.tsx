@@ -14,12 +14,12 @@ export function Progress({
   return (
     <div
       className={cn(
-        "h-2 w-full overflow-hidden bg-[var(--udemy-border)]",
+        "h-2 w-full overflow-hidden rounded-full bg-line",
         className
       )}
     >
       <div
-        className="h-full bg-[var(--udemy-purple)] transition-all duration-300"
+        className="h-full rounded-full bg-brand transition-all duration-300"
         style={{ width: `${clamped}%` }}
       />
     </div>

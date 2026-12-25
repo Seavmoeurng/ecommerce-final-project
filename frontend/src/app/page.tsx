@@ -44,7 +44,7 @@ export default function HomePage() {
   return (
     <div>
       {/* Promotional Hero Banner */}
-      <section className="bg-[var(--udemy-black)] text-white">
+      <section className="bg-gradient-to-br from-night via-night to-[#4C1D95] text-white">
         <div className="udemy-container grid items-center gap-8 py-12 lg:grid-cols-12 lg:py-16">
           <div className="lg:col-span-7">
             <Badge variant="bestseller" className="mb-4">
@@ -66,7 +66,7 @@ export default function HomePage() {
                 <Button
                   size="lg"
                   variant="outline"
-                  className="border-white bg-transparent text-white hover:bg-white hover:text-[var(--udemy-black)]"
+                  className="border-white bg-transparent text-white hover:bg-white hover:text-night"
                 >
                   Become an instructor
                 </Button>
@@ -75,21 +75,21 @@ export default function HomePage() {
           </div>
 
           <div className="lg:col-span-5">
-            <div className="border border-[#3E4143] bg-[#2D2F31] p-6">
-              <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[var(--udemy-badge)]">
+            <div className="rounded-2xl border border-night-line bg-night-raised p-6">
+              <div className="flex items-center gap-2 text-sm font-semibold text-amber-200">
                 <Sparkles className="h-4 w-4" />
                 <span>Platform Highlights</span>
               </div>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                <div className="border border-[#3E4143] bg-[var(--udemy-black)] p-4">
-                  <PlayCircle className="h-5 w-5 text-[var(--udemy-purple)]" />
+                <div className="rounded-xl border border-night-line bg-night p-4">
+                  <PlayCircle className="h-5 w-5 text-night-accent" />
                   <p className="mt-2 text-sm font-bold">Adaptive HLS Player</p>
                   <p className="mt-1 text-xs text-neutral-400">
                     720p &amp; 480p FFmpeg transcoding with resume heartbeats.
                   </p>
                 </div>
-                <div className="border border-[#3E4143] bg-[var(--udemy-black)] p-4">
-                  <Award className="h-5 w-5 text-[var(--udemy-purple)]" />
+                <div className="rounded-xl border border-night-line bg-night p-4">
+                  <Award className="h-5 w-5 text-night-accent" />
                   <p className="mt-2 text-sm font-bold">Verified PDF Certs</p>
                   <p className="mt-1 text-xs text-neutral-400">
                     Instant ReportLab certificates &amp; public verification codes.
@@ -103,21 +103,21 @@ export default function HomePage() {
 
       {/* Category Tabs + Curated Shelf */}
       <section className="udemy-container py-12">
-        <h2 className="text-2xl font-extrabold text-[var(--udemy-black)] sm:text-3xl">
+        <h2 className="text-2xl font-extrabold text-ink sm:text-3xl">
           A broad selection of engineering courses
         </h2>
-        <p className="mt-2 text-base text-[var(--udemy-muted)]">
+        <p className="mt-2 text-base text-muted">
           Choose from curated IT tracks taught by industry architects.
         </p>
 
-        <div className="mt-6 flex flex-wrap gap-5 border-b border-[var(--udemy-border)]">
+        <div className="mt-6 flex flex-wrap gap-2">
           <button
             type="button"
             onClick={() => setActiveSlug("all")}
-            className={`border-b-2 pb-3 text-sm font-bold transition-colors ${
+            className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
               activeSlug === "all"
-                ? "border-[var(--udemy-black)] text-[var(--udemy-black)]"
-                : "border-transparent text-[var(--udemy-muted)] hover:text-[var(--udemy-black)]"
+                ? "bg-brand text-white"
+                : "bg-surface text-muted hover:bg-hover hover:text-ink"
             }`}
           >
             All Featured
@@ -127,10 +127,10 @@ export default function HomePage() {
               key={cat.id}
               type="button"
               onClick={() => setActiveSlug(cat.slug)}
-              className={`border-b-2 pb-3 text-sm font-bold transition-colors ${
+              className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
                 activeSlug === cat.slug
-                  ? "border-[var(--udemy-black)] text-[var(--udemy-black)]"
-                  : "border-transparent text-[var(--udemy-muted)] hover:text-[var(--udemy-black)]"
+                  ? "bg-brand text-white"
+                  : "bg-surface text-muted hover:bg-hover hover:text-ink"
               }`}
             >
               {cat.name}
@@ -138,16 +138,16 @@ export default function HomePage() {
           ))}
         </div>
 
-        <div className="mt-6 rounded-2xl border border-[var(--udemy-border)] bg-[var(--udemy-surface)] p-6">
+        <div className="mt-6 rounded-3xl border border-line bg-surface p-4 sm:p-6">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h3 className="text-xl font-bold text-[var(--udemy-black)]">
+              <h3 className="text-xl font-bold text-ink">
                 {activeCategory
                   ? `Expand your career in ${activeCategory.name}`
                   : "Build production systems end-to-end"}
               </h3>
-              <p className="mt-1 text-sm text-[var(--udemy-muted)]">
-                Hover over any course card for key outcomes and quick-add to cart.
+              <p className="mt-1 text-sm text-muted">
+                Popular with learners right now.
               </p>
             </div>
             <Link
@@ -168,12 +168,12 @@ export default function HomePage() {
               {Array.from({ length: 4 }).map((_, i) => (
                 <div
                   key={i}
-                  className="h-64 animate-pulse border border-[var(--udemy-border)] bg-white"
+                  className="h-64 animate-pulse rounded-2xl border border-line bg-card"
                 />
               ))}
             </div>
           ) : shelfCourses.length === 0 ? (
-            <p className="py-8 text-center text-sm text-[var(--udemy-muted)]">
+            <p className="py-8 text-center text-sm text-muted">
               No published courses found in this category yet.
             </p>
           ) : (
@@ -189,12 +189,12 @@ export default function HomePage() {
       {/* Top Rated Horizontal Shelf */}
       <section className="udemy-container pb-10">
         <div className="mb-5 flex items-center justify-between">
-          <h2 className="text-2xl font-extrabold text-[var(--udemy-black)]">
+          <h2 className="text-2xl font-extrabold text-ink">
             Learners are viewing
           </h2>
           <Link
             href="/courses?sort=rating"
-            className="text-sm font-bold text-[var(--udemy-purple-deep)] hover:underline"
+            className="text-sm font-bold text-brand-ink hover:underline"
           >
             View all top rated
           </Link>

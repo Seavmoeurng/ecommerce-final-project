@@ -74,17 +74,17 @@ function CheckoutSuccessContent() {
 
   return (
     <div className="udemy-container flex min-h-[65vh] items-center justify-center py-12">
-      <div className="w-full max-w-xl border border-[var(--udemy-border)] bg-white p-8 text-center shadow-sm">
+      <div className="w-full max-w-xl rounded-2xl border border-line bg-card p-8 text-center shadow-sm">
         {state === "paid" ? (
-          <CheckCircle2 className="mx-auto h-14 w-14 text-emerald-600" />
+          <CheckCircle2 className="mx-auto h-14 w-14 text-success" />
         ) : (
-          <Clock className="mx-auto h-14 w-14 text-[var(--udemy-purple)]" />
+          <Clock className="mx-auto h-14 w-14 text-brand-ink" />
         )}
         <h1 className="mt-4 text-2xl font-extrabold">{heading}</h1>
-        <p className="mt-2 text-sm text-[var(--udemy-muted)]">{message}</p>
+        <p className="mt-2 text-sm text-muted">{message}</p>
 
         {order ? (
-          <div className="mt-5 border border-[var(--udemy-border)] bg-[var(--udemy-surface)] p-4 text-left text-xs">
+          <div className="mt-5 rounded-xl border border-line bg-surface p-4 text-left text-xs">
             <p className="font-mono">Order ID: {order.id}</p>
             <p className="mt-1 font-bold">Total: {formatPrice(order.total_amount)}</p>
             <ul className="mt-2 space-y-1">

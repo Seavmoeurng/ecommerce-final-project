@@ -17,35 +17,27 @@ export function Tabs({
   dark?: boolean;
 }) {
   return (
-    <div
-      className={cn(
-        "flex flex-wrap gap-6 border-b",
-        dark ? "border-[#3E4143]" : "border-[var(--udemy-border)]",
-        className
-      )}
-    >
-      {tabs.map((tab) => {
-        const isActive = tab.key === active;
-        return (
-          <button
-            key={tab.key}
-            type="button"
-            onClick={() => onChange(tab.key)}
-            className={cn(
-              "border-b-2 pb-3 text-sm font-bold transition-colors",
-              isActive
-                ? dark
-                  ? "border-white text-white"
-                  : "border-[var(--udemy-black)] text-[var(--udemy-black)]"
-                : dark
-                  ? "border-transparent text-neutral-400 hover:text-white"
-                  : "border-transparent text-[var(--udemy-muted)] hover:text-[var(--udemy-black)]"
-            )}
-          >
-            {tab.label}
-          </button>
-        );
-      })}
+    <div className={cn("flex flex-wrap gap-2", className)}>
+      {tabs.map((tab) => (
+        <button
+          key={tab.key}
+          type="button"
+          aria-pressed={tab.key === active}
+          onClick={() => onChange(tab.key)}
+          className={cn(
+            "rounded-full px-4 py-2 text-sm font-semibold transition-colors",
+            tab.key === active
+              ? dark
+                ? "bg-white text-night"
+                : "bg-brand text-white"
+              : dark
+                ? "bg-night-raised text-neutral-300 hover:text-white"
+                : "bg-surface text-muted hover:bg-hover hover:text-ink"
+          )}
+        >
+          {tab.label}
+        </button>
+      ))}
     </div>
   );
 }

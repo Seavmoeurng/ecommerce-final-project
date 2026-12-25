@@ -438,7 +438,7 @@ export default function InstructorStudioPage() {
     return (
       <div className="udemy-container py-20 text-center">
         <h1 className="text-2xl font-bold">Instructor Access Required</h1>
-        <p className="mt-2 text-sm text-[var(--udemy-muted)]">
+        <p className="mt-2 text-sm text-muted">
           Sign in with an Instructor account (e.g. instructor1@udemy-clone.local) to access the studio.
         </p>
         <Link href="/login" className="mt-5 inline-block">
@@ -453,10 +453,10 @@ export default function InstructorStudioPage() {
 
   return (
     <div className="udemy-container py-10">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--udemy-border)] pb-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-5">
         <div>
           <h1 className="text-3xl font-extrabold">Instructor Studio</h1>
-          <p className="mt-1 text-sm text-[var(--udemy-muted)]">
+          <p className="mt-1 text-sm text-muted">
             Create courses, upload adaptive HLS lectures directly to MinIO, and submit for admin review.
           </p>
         </div>
@@ -466,9 +466,9 @@ export default function InstructorStudioPage() {
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center justify-between text-sm text-[var(--udemy-muted)]">
+            <CardTitle className="flex items-center justify-between text-sm text-muted">
               <span>Published &amp; Draft Courses</span>
-              <Film className="h-4 w-4 text-[var(--udemy-purple)]" />
+              <Film className="h-4 w-4 text-brand-ink" />
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -478,9 +478,9 @@ export default function InstructorStudioPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center justify-between text-sm text-[var(--udemy-muted)]">
+            <CardTitle className="flex items-center justify-between text-sm text-muted">
               <span>Total Enrolled Students</span>
-              <Users className="h-4 w-4 text-[var(--udemy-purple)]" />
+              <Users className="h-4 w-4 text-brand-ink" />
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -490,9 +490,9 @@ export default function InstructorStudioPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center justify-between text-sm text-[var(--udemy-muted)]">
+            <CardTitle className="flex items-center justify-between text-sm text-muted">
               <span>Est. Organic Share (37%)</span>
-              <DollarSign className="h-4 w-4 text-emerald-600" />
+              <DollarSign className="h-4 w-4 text-success" />
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -502,25 +502,25 @@ export default function InstructorStudioPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center justify-between text-sm text-[var(--udemy-muted)]">
+            <CardTitle className="flex items-center justify-between text-sm text-muted">
               <span>Referral Coupon Share (97%)</span>
-              <DollarSign className="h-4 w-4 text-[var(--udemy-purple)]" />
+              <DollarSign className="h-4 w-4 text-brand-ink" />
             </CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-2xl font-extrabold">97.0%</p>
-            <p className="text-xs text-[var(--udemy-muted)]">Code: INSTRUCTOR97</p>
+            <p className="text-xs text-muted">Code: INSTRUCTOR97</p>
           </CardContent>
         </Card>
       </div>
 
       {statusMsg ? (
-        <div className="mt-6 border border-emerald-300 bg-emerald-50 p-3 text-sm font-semibold text-emerald-900">
+        <div className="mt-6 rounded-xl border border-success/40 bg-success-soft p-3 text-sm font-semibold text-success">
           {statusMsg}
         </div>
       ) : null}
       {errorMsg ? (
-        <div className="mt-6 border border-red-300 bg-red-50 p-3 text-sm font-semibold text-red-700">
+        <div className="mt-6 rounded-xl border border-danger/40 bg-danger-soft p-3 text-sm font-semibold text-danger">
           {errorMsg}
         </div>
       ) : null}
@@ -528,7 +528,7 @@ export default function InstructorStudioPage() {
       <div className="mt-8 grid gap-8 lg:grid-cols-12">
         {/* Left: Course List + Create Draft */}
         <div className="space-y-6 lg:col-span-5">
-          <div className="border border-[var(--udemy-border)] bg-white p-5">
+          <div className="rounded-2xl border border-line bg-card p-5">
             <h2 className="text-lg font-bold">Create New Draft Course</h2>
             <form onSubmit={handleCreateDraft} className="mt-4 space-y-3">
               <Input
@@ -546,7 +546,7 @@ export default function InstructorStudioPage() {
                 <select
                   value={categoryId}
                   onChange={(e) => setCategoryId(e.target.value)}
-                  className="h-11 border border-[var(--udemy-black)] bg-white px-2 text-xs font-semibold"
+                  className="h-11 rounded-xl border border-field bg-card px-2 text-xs font-semibold"
                 >
                   {categories.map((p) => (
                     <optgroup key={p.id} label={p.name}>
@@ -562,7 +562,7 @@ export default function InstructorStudioPage() {
                 <select
                   value={level}
                   onChange={(e) => setLevel(e.target.value as CourseLevel)}
-                  className="h-11 border border-[var(--udemy-black)] bg-white px-2 text-xs font-semibold"
+                  className="h-11 rounded-xl border border-field bg-card px-2 text-xs font-semibold"
                 >
                   <option value="BEG">Beginner</option>
                   <option value="INT">Intermediate</option>
@@ -570,13 +570,13 @@ export default function InstructorStudioPage() {
                 </select>
               </div>
               <div className="flex items-center justify-between text-xs">
-                <span className="text-[var(--udemy-muted)]">
+                <span className="text-muted">
                   Don&apos;t see a matching category?
                 </span>
                 <button
                   type="button"
                   onClick={() => setCatModalOpen(true)}
-                  className="inline-flex items-center gap-1 font-bold text-[var(--udemy-purple-deep)] hover:underline"
+                  className="inline-flex items-center gap-1 font-bold text-brand-ink hover:underline"
                 >
                   <FolderPlus className="h-3.5 w-3.5" /> Request new category
                 </button>
@@ -596,9 +596,9 @@ export default function InstructorStudioPage() {
             </form>
           </div>
 
-          <div className="border border-[var(--udemy-border)] bg-white p-5">
+          <div className="rounded-2xl border border-line bg-card p-5">
             <h2 className="text-lg font-bold">My Courses</h2>
-            <ul className="mt-4 divide-y divide-[var(--udemy-border)]">
+            <ul className="mt-4 divide-y divide-line">
               {courses.map((c) => (
                 <li key={c.id} className="flex items-center justify-between gap-3 py-3">
                   <div>
@@ -615,7 +615,7 @@ export default function InstructorStudioPage() {
                       >
                         {c.status}
                       </Badge>
-                      <span className="text-xs text-[var(--udemy-muted)]">
+                      <span className="text-xs text-muted">
                         {formatPrice(c.price)}
                       </span>
                     </div>
@@ -633,7 +633,7 @@ export default function InstructorStudioPage() {
           </div>
 
           {categoryRequests.length > 0 ? (
-            <div className="border border-[var(--udemy-border)] bg-white p-5">
+            <div className="rounded-2xl border border-line bg-card p-5">
               <div className="flex items-center justify-between">
                 <h2 className="text-base font-bold">My Category Requests</h2>
                 <button
@@ -642,16 +642,16 @@ export default function InstructorStudioPage() {
                     void loadCategories();
                     void loadCategoryRequests();
                   }}
-                  className="text-xs font-bold text-[var(--udemy-purple-deep)] hover:underline"
+                  className="text-xs font-bold text-brand-ink hover:underline"
                 >
                   Refresh
                 </button>
               </div>
-              <ul className="mt-3 divide-y divide-[var(--udemy-border)] text-xs">
+              <ul className="mt-3 divide-y divide-line text-xs">
                 {categoryRequests.map((req) => (
                   <li key={req.id} className="py-2.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold text-[var(--udemy-black)]">
+                      <span className="font-bold text-ink">
                         {req.parent_name ? `${req.parent_name} › ${req.name}` : req.name}
                       </span>
                       <Badge
@@ -667,7 +667,7 @@ export default function InstructorStudioPage() {
                       </Badge>
                     </div>
                     {req.admin_note ? (
-                      <p className="mt-1 text-[var(--udemy-muted)]">
+                      <p className="mt-1 text-muted">
                         Admin note: {req.admin_note}
                       </p>
                     ) : null}
@@ -681,12 +681,12 @@ export default function InstructorStudioPage() {
         {/* Right: Curriculum & MinIO Video Uploader */}
         <div className="lg:col-span-7">
           {!selectedCourse ? (
-            <div className="border border-[var(--udemy-border)] bg-[var(--udemy-surface)] p-12 text-center text-sm text-[var(--udemy-muted)]">
+            <div className="rounded-2xl border border-line bg-surface p-12 text-center text-sm text-muted">
               Select a course or create a new draft to build sections, upload MP4 lectures to MinIO, and submit for admin review.
             </div>
           ) : (
-            <div className="space-y-6 border border-[var(--udemy-border)] bg-white p-6">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--udemy-border)] pb-4">
+            <div className="space-y-6 rounded-2xl border border-line bg-card p-6">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
                 <div>
                   <div className="flex items-center gap-2">
                     <h2 className="text-xl font-bold">{selectedCourse.title}</h2>
@@ -703,7 +703,7 @@ export default function InstructorStudioPage() {
                     </Badge>
                   </div>
                   {selectedCourse.review_feedback ? (
-                    <p className="mt-1 text-xs text-amber-800">
+                    <p className="mt-1 text-xs text-warning">
                       Admin feedback: {selectedCourse.review_feedback}
                     </p>
                   ) : null}
@@ -725,15 +725,15 @@ export default function InstructorStudioPage() {
               </div>
 
               {/* Course Category Switcher */}
-              <div className="flex flex-wrap items-center justify-between gap-3 border border-[var(--udemy-border)] bg-[var(--udemy-surface)] p-3 text-xs">
-                <span className="font-bold text-[var(--udemy-black)]">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface p-3 text-xs">
+                <span className="font-bold text-ink">
                   Course Category:
                 </span>
                 <div className="flex flex-1 flex-wrap items-center justify-end gap-2">
                   <select
                     value={editCourseCatId}
                     onChange={(e) => setEditCourseCatId(e.target.value)}
-                    className="h-9 border border-[var(--udemy-black)] bg-white px-2 text-xs font-semibold"
+                    className="h-9 rounded-xl border border-field bg-card px-2 text-xs font-semibold"
                   >
                     {categories.map((p) => (
                       <optgroup key={p.id} label={p.name}>
@@ -760,7 +760,7 @@ export default function InstructorStudioPage() {
 
               {/* Section Builder */}
               <div>
-                <h3 className="text-sm font-bold uppercase text-[var(--udemy-muted)]">
+                <h3 className="text-sm font-bold text-muted">
                   Sections ({selectedCourse.sections.length})
                 </h3>
                 <form onSubmit={handleAddSection} className="mt-2 flex gap-2">
@@ -778,16 +778,16 @@ export default function InstructorStudioPage() {
                   {selectedCourse.sections.map((sec, idx) => (
                     <div
                       key={sec.id}
-                      className="border border-[var(--udemy-border)] bg-[var(--udemy-surface)] p-3"
+                      className="rounded-xl border border-line bg-surface p-3"
                     >
                       <div className="flex items-center justify-between">
                         <button
                           type="button"
                           onClick={() => setActiveSectionId(sec.id)}
-                          className={`text-sm font-bold ${
+                          className={`text-left text-sm font-bold ${
                             activeSectionId === sec.id
-                              ? "text-[var(--udemy-purple-deep)] underline"
-                              : "text-[var(--udemy-black)]"
+                              ? "text-brand-ink underline"
+                              : "text-ink"
                           }`}
                         >
                           {idx + 1}. {sec.title} ({sec.lectures.length} lectures)
@@ -796,7 +796,7 @@ export default function InstructorStudioPage() {
                           <button
                             type="button"
                             onClick={() => void handleMoveSection(idx, -1)}
-                            className="border border-[var(--udemy-border)] bg-white p-1"
+                            className="rounded-lg border border-line bg-card p-1"
                             title="Move up"
                           >
                             <ArrowUp className="h-3.5 w-3.5" />
@@ -804,7 +804,7 @@ export default function InstructorStudioPage() {
                           <button
                             type="button"
                             onClick={() => void handleMoveSection(idx, 1)}
-                            className="border border-[var(--udemy-border)] bg-white p-1"
+                            className="rounded-lg border border-line bg-card p-1"
                             title="Move down"
                           >
                             <ArrowDown className="h-3.5 w-3.5" />
@@ -812,7 +812,7 @@ export default function InstructorStudioPage() {
                           <button
                             type="button"
                             onClick={() => handleRenameSection(sec)}
-                            className="border border-[var(--udemy-border)] bg-white p-1"
+                            className="rounded-lg border border-line bg-card p-1"
                             title="Rename section"
                           >
                             <Pencil className="h-3.5 w-3.5" />
@@ -820,7 +820,7 @@ export default function InstructorStudioPage() {
                           <button
                             type="button"
                             onClick={() => handleDeleteSection(sec)}
-                            className="border border-[var(--udemy-border)] bg-white p-1 text-red-700"
+                            className="rounded-lg border border-line bg-card p-1 text-danger"
                             title="Delete section"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -828,7 +828,7 @@ export default function InstructorStudioPage() {
                         </div>
                       </div>
                       {sec.lectures.length > 0 ? (
-                        <ul className="mt-2 space-y-1 pl-4 text-xs text-[var(--udemy-muted)]">
+                        <ul className="mt-2 space-y-1 pl-4 text-xs text-muted">
                           {sec.lectures.map((l) => (
                             <li key={l.id} className="flex items-center justify-between gap-2">
                               <span>
@@ -839,7 +839,7 @@ export default function InstructorStudioPage() {
                                 <button
                                   type="button"
                                   onClick={() => setEditingLecture(l)}
-                                  className="border border-[var(--udemy-border)] bg-white p-1 text-[var(--udemy-black)]"
+                                  className="rounded-lg border border-line bg-card p-1 text-ink"
                                   title="Edit lecture"
                                 >
                                   <Pencil className="h-3.5 w-3.5" />
@@ -847,7 +847,7 @@ export default function InstructorStudioPage() {
                                 <button
                                   type="button"
                                   onClick={() => handleDeleteLecture(l)}
-                                  className="border border-[var(--udemy-border)] bg-white p-1 text-red-700"
+                                  className="rounded-lg border border-line bg-card p-1 text-danger"
                                   title="Delete lecture"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
@@ -864,14 +864,14 @@ export default function InstructorStudioPage() {
 
               {/* Direct-to-MinIO Video Uploader + Lecture Attachment */}
               {selectedCourse.sections.length > 0 ? (
-                <div className="border-t border-[var(--udemy-border)] pt-5">
-                  <h3 className="text-sm font-bold uppercase text-[var(--udemy-muted)]">
+                <div className="border-t border-line pt-5">
+                  <h3 className="text-sm font-bold text-muted">
                     Add Lecture to Selected Section
                   </h3>
 
-                  <div className="mt-3 space-y-3 border border-dashed border-[var(--udemy-border)] bg-[var(--udemy-surface)] p-4">
+                  <div className="mt-3 space-y-3 rounded-xl border border-dashed border-line bg-surface p-4">
                     <p className="flex items-center gap-2 text-xs font-bold">
-                      <UploadCloud className="h-4 w-4 text-[var(--udemy-purple)]" />
+                      <UploadCloud className="h-4 w-4 text-brand-ink" />
                       Video Source: Upload MP4 to MinIO (HLS) OR Paste YouTube URL
                     </p>
                     <div className="flex flex-wrap items-center gap-3">
@@ -881,7 +881,7 @@ export default function InstructorStudioPage() {
                         onChange={(e) =>
                           setSelectedFile(e.target.files?.[0] ?? null)
                         }
-                        className="text-xs"
+                        className="max-w-full text-xs text-muted file:mr-3 file:cursor-pointer file:rounded-xl file:border-0 file:bg-brand-soft file:px-3.5 file:py-2 file:text-xs file:font-bold file:text-brand-ink hover:file:bg-hover"
                       />
                       <Button
                         type="button"
@@ -894,7 +894,7 @@ export default function InstructorStudioPage() {
                     </div>
                     {uploading || uploadPct > 0 ? <Progress value={uploadPct} /> : null}
                     {uploadedMediaId ? (
-                      <p className="flex items-center gap-1.5 font-mono text-xs text-emerald-700">
+                      <p className="flex items-center gap-1.5 font-mono text-xs text-success">
                         <CheckCircle2 className="h-4 w-4" />
                         Ready to attach media_id: {uploadedMediaId}
                       </p>
@@ -913,7 +913,7 @@ export default function InstructorStudioPage() {
                     <select
                       value={activeSectionId}
                       onChange={(e) => setActiveSectionId(e.target.value)}
-                      className="h-11 w-full border border-[var(--udemy-black)] bg-white px-3 text-sm"
+                      className="h-11 w-full rounded-xl border border-field bg-card px-3 text-sm"
                     >
                       {selectedCourse.sections.map((s) => (
                         <option key={s.id} value={s.id}>
@@ -935,7 +935,7 @@ export default function InstructorStudioPage() {
                         onChange={(e) =>
                           setLecType(e.target.value as LectureContentType)
                         }
-                        className="h-11 border border-[var(--udemy-black)] bg-white px-2 text-sm font-semibold"
+                        className="h-11 rounded-xl border border-field bg-card px-2 text-sm font-semibold"
                       >
                         <option value="VID">Video (VID)</option>
                         <option value="ART">Article (ART)</option>
@@ -949,7 +949,7 @@ export default function InstructorStudioPage() {
                         value={lecArticle}
                         onChange={(e) => setLecArticle(e.target.value)}
                         placeholder="Markdown or plain text article content..."
-                        className="w-full border border-[var(--udemy-black)] p-3 text-sm"
+                        className="w-full rounded-xl border border-field bg-card p-3 text-sm text-ink placeholder:text-muted focus:border-brand-ink"
                       />
                     ) : null}
 
@@ -1010,17 +1010,17 @@ export default function InstructorStudioPage() {
         title="Request a New Course Category"
       >
         <form onSubmit={handleRequestCategory} className="space-y-4 text-sm">
-          <p className="text-xs text-[var(--udemy-muted)]">
+          <p className="text-xs text-muted">
             Propose a new top-level category or subcategory. Once an Admin approves it in 1 click, it immediately appears in the catalog and you can assign your course to it.
           </p>
           <div>
-            <label className="mb-1 block text-xs font-bold uppercase">
+            <label className="mb-1 block text-sm font-semibold">
               Placement
             </label>
             <select
               value={reqParentId}
               onChange={(e) => setReqParentId(e.target.value)}
-              className="h-11 w-full border border-[var(--udemy-black)] bg-white px-3 text-sm"
+              className="h-11 w-full rounded-xl border border-field bg-card px-3 text-sm"
             >
               <option value="">New Top-Level Parent Category</option>
               {categories.map((p) => (
@@ -1031,7 +1031,7 @@ export default function InstructorStudioPage() {
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-bold uppercase">
+            <label className="mb-1 block text-sm font-semibold">
               Proposed Category Name
             </label>
             <Input
@@ -1044,7 +1044,7 @@ export default function InstructorStudioPage() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-bold uppercase">
+            <label className="mb-1 block text-sm font-semibold">
               Note for Admin (Optional)
             </label>
             <Input

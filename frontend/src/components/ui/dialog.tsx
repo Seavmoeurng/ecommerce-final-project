@@ -21,25 +21,25 @@ export function Dialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
         className={cn(
-          "relative max-h-[90vh] w-full max-w-2xl overflow-y-auto border border-[var(--udemy-border)] bg-white p-6 shadow-2xl",
+          "relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-line bg-card p-6 shadow-2xl",
           className
         )}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mb-4 flex items-center justify-between gap-4 border-b border-[var(--udemy-border)] pb-3">
-          <h2 className="text-lg font-bold text-[var(--udemy-black)]">
+        <div className="mb-4 flex items-center justify-between gap-4 border-b border-line pb-3">
+          <h2 className="text-lg font-bold text-ink">
             {title ?? "Details"}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="p-1 text-[var(--udemy-muted)] hover:text-[var(--udemy-black)]"
+            className="rounded-full p-2 text-muted transition-colors hover:bg-hover hover:text-ink"
           >
             <X className="h-5 w-5" />
           </button>

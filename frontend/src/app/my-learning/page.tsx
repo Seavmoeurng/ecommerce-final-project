@@ -55,7 +55,7 @@ function MyLearningContent() {
 
   if (authLoading || loading) {
     return (
-      <div className="udemy-container py-16 text-sm text-[var(--udemy-muted)]">
+      <div className="udemy-container py-16 text-sm text-muted">
         Loading your dashboard...
       </div>
     );
@@ -74,7 +74,7 @@ function MyLearningContent() {
 
   return (
     <div>
-      <section className="bg-[var(--udemy-black)] py-10 text-white">
+      <section className="bg-night py-10 text-white">
         <div className="udemy-container">
           <h1 className="text-3xl font-extrabold">My learning</h1>
           <p className="mt-1 text-sm text-neutral-300">
@@ -103,10 +103,10 @@ function MyLearningContent() {
       <section className="udemy-container py-10">
         {tab === "wishlist" ? (
           wishlistItems.length === 0 ? (
-            <div className="rounded-2xl border border-[var(--udemy-border)] bg-[var(--udemy-surface)] p-12 text-center">
-              <Heart className="mx-auto h-10 w-10 text-[#6D28D9]" />
+            <div className="rounded-2xl border border-line bg-surface p-12 text-center">
+              <Heart className="mx-auto h-10 w-10 text-brand-ink" />
               <p className="mt-3 font-bold">Your wishlist is empty.</p>
-              <p className="mt-1 text-sm text-[var(--udemy-muted)]">
+              <p className="mt-1 text-sm text-muted">
                 Click the heart icon on any course card to save it for later.
               </p>
               <Link href="/courses" className="mt-5 inline-block">
@@ -122,7 +122,7 @@ function MyLearningContent() {
           )
         ) : tab === "courses" ? (
           enrollments.length === 0 ? (
-            <div className="border border-[var(--udemy-border)] bg-[var(--udemy-surface)] p-12 text-center">
+            <div className="rounded-2xl border border-line bg-surface p-12 text-center">
               <p className="font-bold">You are not enrolled in any courses yet.</p>
               <Link href="/courses" className="mt-4 inline-block">
                 <Button>Explore courses</Button>
@@ -133,15 +133,15 @@ function MyLearningContent() {
               {enrollments.map((enr) => (
                 <div
                   key={enr.enrollment_id}
-                  className="flex flex-col overflow-hidden rounded-2xl border border-[var(--udemy-border)] bg-white shadow-sm"
+                  className="flex flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-sm"
                 >
                   <CourseThumbnail
                     src={enr.thumbnail_url}
                     title={enr.course_title}
-                    className="aspect-video w-full border-b border-[var(--udemy-border)]"
+                    className="aspect-video w-full border-b border-line"
                   />
                   <div className="flex flex-1 flex-col p-4">
-                    <h3 className="line-clamp-2 font-bold text-[var(--udemy-black)]">
+                    <h3 className="line-clamp-2 font-bold text-ink">
                       {enr.course_title}
                     </h3>
 
@@ -149,7 +149,7 @@ function MyLearningContent() {
                       <div className="mb-1 flex justify-between text-xs font-bold">
                         <span>{Math.round(enr.progress_pct)}% complete</span>
                         {enr.completed_at ? (
-                          <span className="text-emerald-700">Completed</span>
+                          <span className="text-success">Completed</span>
                         ) : null}
                       </div>
                       <Progress value={enr.progress_pct} />
@@ -165,7 +165,7 @@ function MyLearningContent() {
                       {enr.certificate_code ? (
                         <Link href={`/certificates/${enr.certificate_code}`}>
                           <Button size="sm" variant="outline">
-                            <Award className="mr-1 h-4 w-4 text-[var(--udemy-purple)]" />
+                            <Award className="mr-1 h-4 w-4 text-brand-ink" />
                             Cert
                           </Button>
                         </Link>
@@ -177,8 +177,8 @@ function MyLearningContent() {
             </div>
           )
         ) : orders.length === 0 ? (
-          <div className="border border-[var(--udemy-border)] bg-[var(--udemy-surface)] p-12 text-center">
-            <Receipt className="mx-auto h-10 w-10 text-[var(--udemy-muted)]" />
+          <div className="rounded-2xl border border-line bg-surface p-12 text-center">
+            <Receipt className="mx-auto h-10 w-10 text-muted" />
             <p className="mt-3 font-bold">No purchases found yet.</p>
           </div>
         ) : (
@@ -186,14 +186,14 @@ function MyLearningContent() {
             {orders.map((ord) => (
               <div
                 key={ord.id}
-                className="rounded-2xl border border-[var(--udemy-border)] bg-white p-5"
+                className="rounded-2xl border border-line bg-card p-5"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--udemy-border)] pb-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
                   <div>
-                    <span className="font-mono text-xs text-[var(--udemy-muted)]">
+                    <span className="font-mono text-xs text-muted">
                       Order #{ord.id}
                     </span>
-                    <p className="text-xs text-[var(--udemy-muted)]">
+                    <p className="text-xs text-muted">
                       {new Date(ord.created_at).toLocaleString()}
                     </p>
                   </div>
@@ -230,7 +230,7 @@ export default function MyLearningPage() {
   return (
     <Suspense
       fallback={
-        <div className="udemy-container py-16 text-sm text-[var(--udemy-muted)]">
+        <div className="udemy-container py-16 text-sm text-muted">
           Loading your dashboard...
         </div>
       }

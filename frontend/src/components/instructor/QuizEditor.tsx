@@ -97,9 +97,9 @@ export function QuizEditor({
     });
 
   return (
-    <div className="space-y-3 border border-[var(--udemy-border)] bg-[var(--udemy-surface)] p-4">
+    <div className="space-y-3 rounded-xl border border-line bg-surface p-4">
       <div className="flex items-center justify-between gap-3">
-        <span className="text-xs font-bold uppercase text-[var(--udemy-black)]">
+        <span className="text-sm font-semibold text-ink">
           Quiz Questions ({draft.questions.length})
         </span>
         <label className="flex items-center gap-2 text-xs font-semibold">
@@ -110,13 +110,13 @@ export function QuizEditor({
             max={100}
             value={draft.passingScore}
             onChange={(e) => onChange({ ...draft, passingScore: Number(e.target.value) || 70 })}
-            className="w-16 border border-[var(--udemy-black)] bg-white px-2 py-1 text-xs"
+            className="w-16 rounded-xl border border-field bg-card px-2 py-1 text-xs"
           />
         </label>
       </div>
 
       {draft.questions.map((q, qIdx) => (
-        <div key={qIdx} className="space-y-2 border border-[var(--udemy-border)] bg-white p-3">
+        <div key={qIdx} className="space-y-2 rounded-xl border border-line bg-card p-3">
           <div className="flex items-center justify-between gap-2">
             <Input
               value={q.question}

@@ -18,26 +18,26 @@ export function AccordionItem({
   const [open, setOpen] = React.useState(defaultOpen);
 
   return (
-    <div className="border-b border-[var(--udemy-border)] last:border-b-0">
+    <div className="border-b border-line last:border-b-0">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center justify-between bg-[var(--udemy-surface)] px-4 py-3.5 text-left hover:bg-[#eef2f5]"
+        className="flex w-full items-center justify-between bg-surface px-4 py-3.5 text-left transition-colors hover:bg-hover"
       >
         <div className="flex items-center gap-3">
           <ChevronDown
             className={cn(
-              "h-4 w-4 shrink-0 text-[var(--udemy-black)] transition-transform",
+              "h-4 w-4 shrink-0 text-ink transition-transform",
               open && "rotate-180"
             )}
           />
-          <span className="font-bold text-[var(--udemy-black)]">{title}</span>
+          <span className="font-bold text-ink">{title}</span>
         </div>
         {subtitle ? (
-          <span className="text-xs text-[var(--udemy-muted)]">{subtitle}</span>
+          <span className="text-xs text-muted">{subtitle}</span>
         ) : null}
       </button>
-      {open ? <div className="bg-white">{children}</div> : null}
+      {open ? <div className="bg-card">{children}</div> : null}
     </div>
   );
 }

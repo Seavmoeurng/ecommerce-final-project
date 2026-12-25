@@ -56,26 +56,26 @@ export function EditCourseDialog({
     <Dialog open onClose={onClose} title="Edit Course">
       <form onSubmit={handleSubmit} className="space-y-4 text-sm">
         <label className="block space-y-1.5">
-          <span className="text-xs font-bold uppercase">Title</span>
+          <span className="text-sm font-semibold">Title</span>
           <Input required minLength={3} maxLength={255} value={title} onChange={(e) => setTitle(e.target.value)} />
         </label>
         <label className="block space-y-1.5">
-          <span className="text-xs font-bold uppercase">Subtitle</span>
+          <span className="text-sm font-semibold">Subtitle</span>
           <Input maxLength={500} value={subtitle} onChange={(e) => setSubtitle(e.target.value)} />
         </label>
         <label className="block space-y-1.5">
-          <span className="text-xs font-bold uppercase">Description</span>
+          <span className="text-sm font-semibold">Description</span>
           <textarea
             rows={5}
             maxLength={20000}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            className="w-full border border-[var(--udemy-black)] p-3 text-sm"
+            className="w-full rounded-xl border border-field bg-card p-3 text-sm text-ink placeholder:text-muted focus:border-brand-ink"
           />
         </label>
         <div className="grid gap-4 sm:grid-cols-3">
           <label className="block space-y-1.5">
-            <span className="text-xs font-bold uppercase">Price (USD)</span>
+            <span className="text-sm font-semibold">Price (USD)</span>
             <Input
               required
               type="number"
@@ -87,11 +87,11 @@ export function EditCourseDialog({
             />
           </label>
           <label className="block space-y-1.5">
-            <span className="text-xs font-bold uppercase">Level</span>
+            <span className="text-sm font-semibold">Level</span>
             <select
               value={level}
               onChange={(e) => setLevel(e.target.value as CourseLevel)}
-              className="h-11 w-full border border-[var(--udemy-black)] bg-white px-2 text-sm"
+              className="h-11 w-full rounded-xl border border-field bg-card px-2 text-sm"
             >
               <option value="BEG">Beginner</option>
               <option value="INT">Intermediate</option>
@@ -99,16 +99,16 @@ export function EditCourseDialog({
             </select>
           </label>
           <label className="block space-y-1.5">
-            <span className="text-xs font-bold uppercase">Language</span>
+            <span className="text-sm font-semibold">Language</span>
             <Input required minLength={2} maxLength={64} value={language} onChange={(e) => setLanguage(e.target.value)} />
           </label>
         </div>
         <label className="block space-y-1.5">
-          <span className="text-xs font-bold uppercase">Image URL (optional)</span>
+          <span className="text-sm font-semibold">Image URL (optional)</span>
           <Input type="url" maxLength={512} value={thumbnailUrl} onChange={(e) => setThumbnailUrl(e.target.value)} />
         </label>
 
-        {error ? <p className="font-semibold text-red-700">{error}</p> : null}
+        {error ? <p className="font-semibold text-danger">{error}</p> : null}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={onClose}>
             Cancel

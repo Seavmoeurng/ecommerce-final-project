@@ -83,24 +83,24 @@ function CoursesContent() {
 
   return (
     <div className="udemy-container py-10">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--udemy-border)] pb-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-5">
         <div>
-          <h1 className="text-2xl font-extrabold text-[var(--udemy-black)] sm:text-3xl">
+          <h1 className="text-2xl font-extrabold text-ink sm:text-3xl">
             {q ? `Results for "${q}"` : "Explore All Courses"}
           </h1>
-          <p className="mt-1 text-sm text-[var(--udemy-muted)]">
+          <p className="mt-1 text-sm text-muted">
             {data.total} {data.total === 1 ? "course" : "courses"} found
           </p>
         </div>
 
         <div className="flex items-center gap-3">
-          <label className="text-xs font-bold uppercase text-[var(--udemy-muted)]">
+          <label className="text-sm font-semibold text-muted">
             Sort by
           </label>
           <select
             value={sort}
             onChange={(e) => updateFilter({ sort: e.target.value })}
-            className="h-11 border border-[var(--udemy-black)] bg-white px-3 text-sm font-bold text-[var(--udemy-black)]"
+            className="h-11 rounded-xl border border-field bg-card px-3 text-sm font-bold text-ink"
           >
             <option value="popular">Most Popular</option>
             <option value="rating">Highest Rated</option>
@@ -118,7 +118,7 @@ function CoursesContent() {
               key={pill.key}
               type="button"
               onClick={() => updateFilter({ [pill.key]: "" })}
-              className="inline-flex items-center gap-1.5 border border-[var(--udemy-black)] bg-[var(--udemy-surface)] px-3 py-1 text-xs font-bold text-[var(--udemy-black)] hover:bg-neutral-200"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-field bg-surface px-3 py-1 text-xs font-bold text-ink hover:bg-hover"
             >
               <span>{pill.label}</span>
               <X className="h-3.5 w-3.5" />
@@ -127,7 +127,7 @@ function CoursesContent() {
           <button
             type="button"
             onClick={() => router.push("/courses")}
-            className="ml-2 text-xs font-bold text-[var(--udemy-purple-deep)] underline"
+            className="ml-2 text-xs font-bold text-brand-ink underline"
           >
             Clear all filters
           </button>
@@ -137,13 +137,13 @@ function CoursesContent() {
       <div className="mt-8 grid gap-8 lg:grid-cols-12">
         {/* Filter Sidebar */}
         <aside className="space-y-6 lg:col-span-3">
-          <div className="flex items-center gap-2 border-b border-[var(--udemy-border)] pb-3 font-bold">
+          <div className="flex items-center gap-2 border-b border-line pb-3 font-bold">
             <SlidersHorizontal className="h-4 w-4" />
             <span>Filters</span>
           </div>
 
           {/* Rating */}
-          <div className="border-b border-[var(--udemy-border)] pb-5">
+          <div className="border-b border-line pb-5">
             <h3 className="mb-3 text-sm font-bold">Ratings</h3>
             <div className="space-y-2 text-sm">
               {[
@@ -158,7 +158,7 @@ function CoursesContent() {
                     checked={minRating === opt.val}
                     onChange={() => updateFilter({ min_rating: opt.val })}
                   />
-                  <Star className="h-3.5 w-3.5 fill-[var(--udemy-rating)] text-[var(--udemy-rating)]" />
+                  <Star className="h-3.5 w-3.5 fill-rating text-rating" />
                   <span>{opt.label}</span>
                 </label>
               ))}
@@ -166,7 +166,7 @@ function CoursesContent() {
           </div>
 
           {/* Level */}
-          <div className="border-b border-[var(--udemy-border)] pb-5">
+          <div className="border-b border-line pb-5">
             <h3 className="mb-3 text-sm font-bold">Level</h3>
             <div className="space-y-2 text-sm">
               {[
@@ -189,7 +189,7 @@ function CoursesContent() {
           </div>
 
           {/* Price */}
-          <div className="border-b border-[var(--udemy-border)] pb-5">
+          <div className="border-b border-line pb-5">
             <h3 className="mb-3 text-sm font-bold">Max Price</h3>
             <div className="space-y-2 text-sm">
               {[
@@ -220,8 +220,8 @@ function CoursesContent() {
                 onClick={() => updateFilter({ category: "" })}
                 className={`block text-left ${
                   category === ""
-                    ? "font-bold text-[var(--udemy-purple-deep)]"
-                    : "text-[var(--udemy-muted)] hover:text-[var(--udemy-black)]"
+                    ? "font-bold text-brand-ink"
+                    : "text-muted hover:text-ink"
                 }`}
               >
                 All Categories
@@ -233,8 +233,8 @@ function CoursesContent() {
                     onClick={() => updateFilter({ category: parent.slug })}
                     className={`block text-left ${
                       category === parent.slug
-                        ? "font-bold text-[var(--udemy-purple-deep)]"
-                        : "font-semibold text-[var(--udemy-black)]"
+                        ? "font-bold text-brand-ink"
+                        : "font-semibold text-ink"
                     }`}
                   >
                     {parent.name}
@@ -247,8 +247,8 @@ function CoursesContent() {
                         onClick={() => updateFilter({ category: sub.slug })}
                         className={`block text-left text-xs ${
                           category === sub.slug
-                            ? "font-bold text-[var(--udemy-purple-deep)]"
-                            : "text-[var(--udemy-muted)] hover:text-[var(--udemy-black)]"
+                            ? "font-bold text-brand-ink"
+                            : "text-muted hover:text-ink"
                         }`}
                       >
                         {sub.name}
@@ -268,16 +268,16 @@ function CoursesContent() {
               {Array.from({ length: 6 }).map((_, idx) => (
                 <div
                   key={idx}
-                  className="h-72 animate-pulse border border-[var(--udemy-border)] bg-[var(--udemy-surface)]"
+                  className="h-72 animate-pulse rounded-2xl border border-line bg-surface"
                 />
               ))}
             </div>
           ) : data.items.length === 0 ? (
-            <div className="border border-[var(--udemy-border)] bg-[var(--udemy-surface)] p-12 text-center">
-              <h3 className="text-lg font-bold text-[var(--udemy-black)]">
+            <div className="rounded-2xl border border-line bg-surface p-12 text-center">
+              <h3 className="text-lg font-bold text-ink">
                 No matching courses found
               </h3>
-              <p className="mt-2 text-sm text-[var(--udemy-muted)]">
+              <p className="mt-2 text-sm text-muted">
                 Try adjusting your search query or clearing some filters.
               </p>
               <Button
@@ -331,7 +331,7 @@ export default function CoursesPage() {
   return (
     <Suspense
       fallback={
-        <div className="udemy-container py-12 text-sm text-[var(--udemy-muted)]">
+        <div className="udemy-container py-12 text-sm text-muted">
           Loading course catalog...
         </div>
       }

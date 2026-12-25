@@ -176,14 +176,14 @@ export function HlsPlayer({
             onEnded={() => endedRef.current?.()}
           />
         ) : !src || streamError ? (
-          <div className="flex aspect-video w-full flex-col items-center justify-center gap-3 bg-[#1C1D1F] px-6 text-center">
-            <PlayCircle className="h-14 w-14 text-[var(--udemy-purple)]" />
+          <div className="flex aspect-video w-full flex-col items-center justify-center gap-3 bg-night px-6 text-center">
+            <PlayCircle className="h-14 w-14 text-night-accent" />
             <h3 className="text-lg font-bold">{title}</h3>
             <p className="max-w-lg text-sm text-neutral-300">
               {streamError ?? "Video stream URL is not available yet for this lecture."}
             </p>
             {src ? (
-              <code className="max-w-full truncate rounded bg-black/50 px-3 py-1 font-mono text-xs text-neutral-400">
+              <code className="max-w-full truncate rounded-lg bg-black/50 px-3 py-1 font-mono text-xs text-neutral-400">
                 {src}
               </code>
             ) : null}
@@ -203,7 +203,7 @@ export function HlsPlayer({
           />
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#3E4143] bg-[#1C1D1F] px-4 py-2 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-night-line bg-night px-4 py-2 text-xs">
           {youtube ? (
             <div className="flex flex-wrap items-center gap-3">
               <span className="inline-flex items-center gap-1.5 font-bold text-neutral-200">
@@ -214,23 +214,23 @@ export function HlsPlayer({
                 href={youtube.watchUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 text-[#C0C4FC] hover:underline"
+                className="inline-flex items-center gap-1 text-night-accent hover:underline"
               >
                 Watch on YouTube <ExternalLink className="h-3 w-3" />
               </a>
             </div>
           ) : (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-neutral-400">Playback Speed:</span>
               {SPEEDS.map((s) => (
                 <button
                   key={s}
                   type="button"
                   onClick={() => setSpeed(s)}
-                  className={`px-2 py-1 font-mono font-bold transition-colors ${
+                  className={`rounded-full px-2.5 py-1 font-mono font-bold transition-colors ${
                     speed === s
-                      ? "bg-[var(--udemy-purple)] text-white"
-                      : "bg-[#2D2F31] text-neutral-300 hover:text-white"
+                      ? "bg-brand text-white"
+                      : "bg-night-raised text-neutral-300 hover:text-white"
                   }`}
                 >
                   {s}x
@@ -245,7 +245,7 @@ export function HlsPlayer({
               variant="ghost"
               size="sm"
               onClick={onToggleTheater}
-              className="text-neutral-200 hover:bg-[#2D2F31] hover:text-white"
+              className="text-neutral-200 hover:bg-night-raised hover:text-white"
             >
               {theaterMode ? (
                 <>

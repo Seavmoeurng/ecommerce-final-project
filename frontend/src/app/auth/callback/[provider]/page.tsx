@@ -92,22 +92,22 @@ function OAuthCallbackHandler() {
 
   return (
     <div className="udemy-container flex min-h-[75vh] items-center justify-center py-12">
-      <div className="w-full max-w-[440px] border border-[#D1D7DC] bg-white p-8 text-center shadow-sm">
+      <div className="w-full max-w-[440px] rounded-2xl border border-line bg-card p-8 text-center shadow-sm">
         {errorMessage ? (
           <div className="space-y-4">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center bg-red-50 text-red-600">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-danger-soft text-danger">
               <AlertCircle className="h-6 w-6" />
             </div>
-            <h1 className="text-xl font-extrabold text-[#1C1D1F]">
+            <h1 className="text-xl font-extrabold text-ink">
               {providerLabel} sign-in failed
             </h1>
-            <p className="text-sm leading-relaxed text-[#6A6F73]">
+            <p className="text-sm leading-relaxed text-muted">
               {errorMessage}
             </p>
             <div className="pt-2">
               <Link
                 href="/login"
-                className="inline-flex h-11 w-full items-center justify-center bg-[#A435F0] px-4 text-sm font-bold text-white transition-colors hover:bg-[#8710D8]"
+                className="inline-flex h-11 w-full items-center justify-center bg-brand px-4 text-sm font-bold text-white transition-colors hover:bg-brand-hover rounded-xl"
               >
                 Back to Log in
               </Link>
@@ -115,13 +115,13 @@ function OAuthCallbackHandler() {
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center bg-[#F3E8FF] text-[#A435F0]">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand-soft text-brand-ink">
               <Loader2 className="h-6 w-6 animate-spin" />
             </div>
-            <h1 className="text-xl font-extrabold text-[#1C1D1F]">
+            <h1 className="text-xl font-extrabold text-ink">
               Completing {providerLabel} sign-in...
             </h1>
-            <p className="text-sm text-[#6A6F73]">
+            <p className="text-sm text-muted">
               Verifying your account and issuing your session credentials.
             </p>
           </div>
@@ -136,9 +136,9 @@ export default function OAuthCallbackPage() {
     <Suspense
       fallback={
         <div className="udemy-container flex min-h-[75vh] items-center justify-center py-12">
-          <div className="w-full max-w-[440px] border border-[#D1D7DC] bg-white p-8 text-center shadow-sm">
-            <Loader2 className="mx-auto h-8 w-8 animate-spin text-[#A435F0]" />
-            <p className="mt-4 text-sm font-semibold text-[#1C1D1F]">
+          <div className="w-full max-w-[440px] rounded-2xl border border-line bg-card p-8 text-center shadow-sm">
+            <Loader2 className="mx-auto h-8 w-8 animate-spin text-brand-ink" />
+            <p className="mt-4 text-sm font-semibold text-ink">
               Completing sign-in...
             </p>
           </div>

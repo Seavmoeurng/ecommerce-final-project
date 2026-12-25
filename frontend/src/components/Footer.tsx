@@ -10,9 +10,9 @@ export function Footer() {
   }
 
   return (
-    <footer className="mt-20 bg-[var(--udemy-black)] py-12 text-white">
+    <footer className="mt-20 bg-night py-12 text-white">
       <div className="udemy-container">
-        <div className="grid gap-8 border-b border-[#3E4143] pb-10 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-8 border-b border-night-line pb-10 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <h4 className="mb-3 text-sm font-bold">Platform</h4>
             <ul className="space-y-2 text-xs text-neutral-300">
@@ -63,15 +63,15 @@ export function Footer() {
           <div>
             <h4 className="mb-3 text-sm font-bold">Sandbox Coupons</h4>
             <p className="text-xs text-neutral-300">
-              Use <code className="font-mono text-[var(--udemy-badge)]">WELCOME50</code> (50% off, 37% share) or{" "}
-              <code className="font-mono text-[var(--udemy-badge)]">INSTRUCTOR97</code> (30% off, 97% referral share).
+              Use <code className="font-mono text-amber-200">WELCOME50</code> (50% off, 37% share) or{" "}
+              <code className="font-mono text-amber-200">INSTRUCTOR97</code> (30% off, 97% referral share).
             </p>
           </div>
         </div>
 
         <div className="mt-8 flex flex-wrap items-center justify-between gap-4 text-xs text-neutral-400">
           <div className="flex items-center gap-2 text-base font-extrabold text-white">
-            <span className="inline-block h-5 w-1.5 bg-[var(--udemy-purple)]" />
+            <span className="inline-block h-5 w-1.5 rounded-full bg-brand" />
             <span>udemy LMS</span>
           </div>
           <span>© {new Date().getFullYear()} Udemy-Class Distributed LMS Platform</span>

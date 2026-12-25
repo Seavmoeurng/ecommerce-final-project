@@ -1,6 +1,9 @@
 import type { Config } from "tailwindcss";
 
+const token = (name: string) => `rgb(var(--${name}) / <alpha-value>)`;
+
 const config: Config = {
+  darkMode: "class",
   content: [
     "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
@@ -9,17 +12,29 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        udemy: {
-          purple: "var(--udemy-purple)",
-          "purple-deep": "var(--udemy-purple-deep)",
-          black: "var(--udemy-black)",
-          muted: "var(--udemy-muted)",
-          white: "var(--udemy-white)",
-          surface: "var(--udemy-surface)",
-          border: "var(--udemy-border)",
-          rating: "var(--udemy-rating)",
-          badge: "var(--udemy-badge)",
-        },
+        canvas: token("canvas"),
+        card: token("card"),
+        surface: token("surface"),
+        hover: token("hover"),
+        line: token("line"),
+        field: token("field"),
+        ink: token("ink"),
+        muted: token("muted"),
+        brand: token("brand"),
+        "brand-hover": token("brand-hover"),
+        "brand-ink": token("brand-ink"),
+        "brand-soft": token("brand-soft"),
+        danger: token("danger"),
+        "danger-soft": token("danger-soft"),
+        success: token("success"),
+        "success-soft": token("success-soft"),
+        warning: token("warning"),
+        "warning-soft": token("warning-soft"),
+        rating: token("rating"),
+        night: token("night"),
+        "night-raised": token("night-raised"),
+        "night-line": token("night-line"),
+        "night-accent": token("night-accent"),
       },
       fontFamily: {
         sans: ["var(--font-inter)", "system-ui", "-apple-system", "sans-serif"],

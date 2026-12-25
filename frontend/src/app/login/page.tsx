@@ -86,18 +86,18 @@ export default function LoginPage() {
 
   return (
     <div className="udemy-container flex min-h-[78vh] items-center justify-center py-12">
-      <div className="w-full max-w-[440px] border border-[#D1D7DC] bg-white p-8 shadow-sm">
+      <div className="w-full max-w-[440px] rounded-2xl border border-line bg-card p-8 shadow-sm">
         <div className="mb-6">
-          <h1 className="text-2xl font-extrabold tracking-tight text-[#1C1D1F]">
+          <h1 className="text-2xl font-extrabold tracking-tight text-ink">
             Log in to continue your learning journey
           </h1>
-          <p className="mt-1.5 text-sm text-[#6A6F73]">
+          <p className="mt-1.5 text-sm text-muted">
             Access your courses, instructor studio, or admin console.
           </p>
         </div>
 
         {error ? (
-          <div className="mb-5 border border-red-300 bg-red-50 px-3.5 py-3 text-sm font-medium text-red-700">
+          <div className="mb-5 rounded-xl border border-danger/40 bg-danger-soft px-3.5 py-3 text-sm font-medium text-danger">
             {error}
           </div>
         ) : null}
@@ -108,7 +108,7 @@ export default function LoginPage() {
           <div>
             <label
               htmlFor="login-email"
-              className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-[#1C1D1F]"
+              className="mb-1.5 block text-sm font-semibold text-ink"
             >
               Email
             </label>
@@ -120,14 +120,14 @@ export default function LoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="h-12 border-[#D1D7DC] text-[#1C1D1F] focus:border-[#1C1D1F]"
+              className="h-12"
             />
           </div>
 
           <div>
             <label
               htmlFor="login-password"
-              className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-[#1C1D1F]"
+              className="mb-1.5 block text-sm font-semibold text-ink"
             >
               Password
             </label>
@@ -139,21 +139,21 @@ export default function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter your password"
-              className="h-12 border-[#D1D7DC] text-[#1C1D1F] focus:border-[#1C1D1F]"
+              className="h-12"
             />
           </div>
 
           <Button
             type="submit"
             disabled={submitting}
-            className="h-12 w-full bg-[#A435F0] text-sm font-bold text-white hover:bg-[#8710D8]"
+            className="h-12 w-full bg-brand text-sm font-bold text-white hover:bg-brand-hover rounded-xl"
           >
             {submitting ? "Signing in..." : "Log in"}
           </Button>
         </form>
 
-        <div className="mt-6 border-t border-[#D1D7DC] pt-5">
-          <p className="mb-3 text-xs font-bold uppercase tracking-wide text-[#6A6F73]">
+        <div className="mt-6 border-t border-line pt-5">
+          <p className="mb-3 text-sm font-semibold text-muted">
             One-Click Sandbox Accounts
           </p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -164,7 +164,7 @@ export default function LoginPage() {
                 variant="outline"
                 size="sm"
                 disabled={submitting}
-                className="border-[#D1D7DC] text-[#1C1D1F] hover:border-[#1C1D1F] hover:bg-[#F7F9FA]"
+                className="border-line text-ink hover:border-field hover:bg-hover"
                 onClick={() => void quickLogin(acc.email, acc.pass, acc.dest)}
               >
                 {acc.label}
@@ -173,11 +173,11 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <div className="mt-6 border-t border-[#D1D7DC] pt-5 text-center text-sm text-[#1C1D1F]">
+        <div className="mt-6 border-t border-line pt-5 text-center text-sm text-ink">
           Don&apos;t have an account?{" "}
           <Link
             href="/register"
-            className="font-bold text-[#A435F0] underline underline-offset-2 hover:text-[#8710D8]"
+            className="font-bold text-brand-ink underline underline-offset-2 hover:text-brand-ink"
           >
             Sign up
           </Link>

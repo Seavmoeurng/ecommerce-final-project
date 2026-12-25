@@ -20,6 +20,7 @@ import {
   Star,
 } from "lucide-react";
 import { HlsPlayer } from "@/components/HlsPlayer";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -107,7 +108,7 @@ const COURSE_RESOURCES: Record<
 function FormattedArticle({ content }: { content: string }) {
   const blocks = content.split(/(```[\s\S]*?```)/g);
   return (
-    <div className="space-y-3 text-sm leading-relaxed text-[var(--udemy-black)]">
+    <div className="space-y-3 text-sm leading-relaxed text-ink">
       {blocks.map((block, idx) => {
         if (block.startsWith("```") && block.endsWith("```")) {
           const lines = block.slice(3, -3).split("\n");
@@ -115,7 +116,7 @@ function FormattedArticle({ content }: { content: string }) {
           return (
             <pre
               key={idx}
-              className="overflow-x-auto border border-[#3E4143] bg-[#1C1D1F] p-4 font-mono text-xs text-neutral-100"
+              className="overflow-x-auto rounded-xl border border-night-line bg-night p-4 font-mono text-xs text-neutral-100"
             >
               <code>{code || block.slice(3, -3)}</code>
             </pre>
@@ -137,7 +138,7 @@ function FormattedArticle({ content }: { content: string }) {
               return (
                 <h4
                   key={`${idx}-${lIdx}`}
-                  className="pt-2 text-base font-bold text-[var(--udemy-purple-deep)]"
+                  className="pt-2 text-base font-bold text-brand-ink"
                 >
                   {trimmed.slice(3)}
                 </h4>
@@ -392,7 +393,7 @@ export default function LearnCoursePage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#1C1D1F] text-white">
+      <div className="flex min-h-screen items-center justify-center bg-night text-white">
         Loading classroom...
       </div>
     );
@@ -401,8 +402,8 @@ export default function LearnCoursePage() {
   if (error || !data) {
     return (
       <div className="udemy-container py-20 text-center">
-        <h1 className="text-2xl font-bold text-red-600">Access Denied</h1>
-        <p className="mt-2 text-sm text-[var(--udemy-muted)]">
+        <h1 className="text-2xl font-bold text-danger">Access Denied</h1>
+        <p className="mt-2 text-sm text-muted">
           {error ?? "Enrollment not found."}
         </p>
         <Link href="/my-learning" className="mt-5 inline-block">
@@ -418,23 +419,25 @@ export default function LearnCoursePage() {
   const ringOffset = ringCircumference - (pct / 100) * ringCircumference;
 
   return (
-    <div className="flex min-h-screen flex-col bg-white">
-      {/* Distraction-free #1C1D1F Top Classroom Bar */}
-      <header className="flex h-14 items-center justify-between border-b border-[#3E4143] bg-[var(--udemy-black)] px-4 text-white">
-        <div className="flex items-center gap-4">
+    <div className="flex min-h-screen flex-col bg-canvas">
+      {/* Classroom top bar */}
+      <header className="flex h-14 items-center justify-between gap-3 border-b border-night-line bg-night px-3 text-white sm:px-4">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-4">
           <Link
             href="/my-learning"
-            className="flex items-center gap-1 text-xs font-bold text-neutral-300 hover:text-white"
+            aria-label="Back to My Learning"
+            className="flex shrink-0 items-center gap-1 text-xs font-bold text-neutral-300 hover:text-white"
           >
-            <ChevronLeft className="h-4 w-4" /> My Learning
+            <ChevronLeft className="h-5 w-5 sm:h-4 sm:w-4" />
+            <span className="hidden sm:inline">My Learning</span>
           </Link>
-          <span className="hidden h-4 w-px bg-[#3E4143] sm:inline-block" />
-          <h1 className="max-w-[260px] truncate text-sm font-bold sm:max-w-lg">
+          <span className="hidden h-4 w-px bg-night-line sm:inline-block" />
+          <h1 className="truncate text-sm font-bold sm:max-w-lg">
             {data.course_title}
           </h1>
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-4">
           <div className="flex items-center gap-2 text-xs font-bold">
             <svg className="h-9 w-9 -rotate-90" viewBox="0 0 36 36">
               <circle
@@ -442,7 +445,7 @@ export default function LearnCoursePage() {
                 cy="18"
                 r={ringRadius}
                 fill="none"
-                stroke="#3E4143"
+                className="stroke-night-line"
                 strokeWidth="3"
               />
               <circle
@@ -450,36 +453,43 @@ export default function LearnCoursePage() {
                 cy="18"
                 r={ringRadius}
                 fill="none"
-                stroke="#A435F0"
+                className="stroke-night-accent"
                 strokeWidth="3"
                 strokeDasharray={ringCircumference}
                 strokeDashoffset={ringOffset}
                 strokeLinecap="round"
               />
             </svg>
-            <span>{pct}% complete</span>
+            <span>
+              {pct}%<span className="hidden sm:inline"> complete</span>
+            </span>
           </div>
 
           {data.certificate ? (
             <Link href={`/certificates/${data.certificate.verification_code}`}>
               <Button size="sm" variant="default">
-                <Award className="mr-1.5 h-3.5 w-3.5" /> Certificate
+                <Award className="h-3.5 w-3.5 sm:mr-1.5" />
+                <span className="sr-only sm:not-sr-only">Certificate</span>
               </Button>
             </Link>
           ) : null}
 
+          <ThemeToggle className="text-neutral-300 hover:bg-night-raised hover:text-white" />
+
           <button
             type="button"
             onClick={() => setDrawerOpen((v) => !v)}
-            className="flex items-center gap-1.5 border border-[#3E4143] px-2.5 py-1.5 text-xs font-bold text-neutral-200 hover:text-white"
+            className="flex items-center gap-1.5 rounded-xl border border-night-line px-2.5 py-1.5 text-xs font-bold text-neutral-200 hover:text-white"
           >
             {drawerOpen ? (
               <>
-                <PanelRightClose className="h-4 w-4" /> Hide curriculum
+                <PanelRightClose className="h-4 w-4" />
+                <span className="sr-only sm:not-sr-only">Hide curriculum</span>
               </>
             ) : (
               <>
-                <PanelRightOpen className="h-4 w-4" /> Course content
+                <PanelRightOpen className="h-4 w-4" />
+                <span className="sr-only sm:not-sr-only">Course content</span>
               </>
             )}
           </button>
@@ -512,8 +522,8 @@ export default function LearnCoursePage() {
                   }
                 />
               ) : activeLecture.content_type === "ART" ? (
-                <div className="border-b border-[var(--udemy-border)] bg-[var(--udemy-surface)] p-8">
-                  <div className="mx-auto max-w-3xl border border-[var(--udemy-border)] bg-white p-6">
+                <div className="border-b border-line bg-surface p-8">
+                  <div className="mx-auto max-w-3xl rounded-2xl border border-line bg-card p-6">
                     <Badge variant="purple" className="mb-3">
                       Article &amp; Lab Guide
                     </Badge>
@@ -526,7 +536,7 @@ export default function LearnCoursePage() {
                   </div>
                 </div>
               ) : (
-                <div className="border-b border-[var(--udemy-border)] bg-[var(--udemy-black)] p-8 text-white">
+                <div className="border-b border-line bg-night p-8 text-white">
                   <div className="mx-auto flex max-w-3xl items-center justify-between">
                     <div>
                       <Badge variant="bestseller" className="mb-2">
@@ -548,7 +558,7 @@ export default function LearnCoursePage() {
               )}
 
               {/* Quick Completion Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--udemy-border)] bg-[var(--udemy-surface)] px-6 py-3 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line bg-surface px-6 py-3 text-xs">
                 <div className="flex items-center gap-4">
                   <label className="flex cursor-pointer items-center gap-2 font-bold">
                     <input
@@ -560,7 +570,7 @@ export default function LearnCoursePage() {
                   </label>
                 </div>
                 {activeLecture.quiz && !activeLecture.is_completed ? (
-                  <span className="font-bold text-[var(--udemy-muted)]">
+                  <span className="font-bold text-muted">
                     Score {activeLecture.quiz.passing_score}% or more on the quiz to complete this
                     lecture
                   </span>
@@ -603,20 +613,20 @@ export default function LearnCoursePage() {
                     <div className="space-y-4">
                       <div>
                         <h3 className="text-lg font-bold">{activeLecture.title}</h3>
-                        <p className="mt-1 text-sm text-[var(--udemy-muted)]">
+                        <p className="mt-1 text-sm text-muted">
                           Course: {data.course_title} • Progress: {Math.round(data.progress_pct)}%
                         </p>
                       </div>
 
                       {COURSE_RESOURCES[data.course_slug] ? (
-                        <div className="flex flex-wrap items-center justify-between gap-4 border border-[var(--udemy-border)] bg-[var(--udemy-surface)] p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-line bg-surface p-4">
                           <div className="flex items-start gap-3">
-                            <FileDown className="mt-0.5 h-5 w-5 shrink-0 text-[var(--udemy-purple)]" />
+                            <FileDown className="mt-0.5 h-5 w-5 shrink-0 text-brand-ink" />
                             <div>
                               <p className="text-sm font-bold">
                                 {COURSE_RESOURCES[data.course_slug].pdfTitle}
                               </p>
-                              <p className="mt-0.5 text-xs text-[var(--udemy-muted)]">
+                              <p className="mt-0.5 text-xs text-muted">
                                 {COURSE_RESOURCES[data.course_slug].pdfSummary}
                               </p>
                             </div>
@@ -634,7 +644,7 @@ export default function LearnCoursePage() {
                       ) : null}
 
                       {data.certificate ? (
-                        <div className="border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-900">
+                        <div className="rounded-xl border border-success/40 bg-success-soft p-4 text-sm text-success">
                           Course completed! Certificate code:{" "}
                           <Link
                             href={`/certificates/${data.certificate.verification_code}`}
@@ -651,7 +661,7 @@ export default function LearnCoursePage() {
                     <div className="space-y-4">
                       {COURSE_RESOURCES[data.course_slug] ? (
                         <>
-                          <div className="border border-[var(--udemy-border)] bg-white p-5">
+                          <div className="rounded-2xl border border-line bg-card p-5">
                             <div className="flex flex-wrap items-center justify-between gap-4">
                               <div>
                                 <Badge variant="purple" className="mb-2">
@@ -660,7 +670,7 @@ export default function LearnCoursePage() {
                                 <h4 className="text-base font-bold">
                                   {COURSE_RESOURCES[data.course_slug].pdfTitle}
                                 </h4>
-                                <p className="mt-1 text-sm text-[var(--udemy-muted)]">
+                                <p className="mt-1 text-sm text-muted">
                                   {COURSE_RESOURCES[data.course_slug].pdfSummary}
                                 </p>
                               </div>
@@ -676,8 +686,8 @@ export default function LearnCoursePage() {
                             </div>
                           </div>
 
-                          <div className="border border-[var(--udemy-border)] bg-[var(--udemy-surface)] p-5">
-                            <h4 className="text-sm font-bold uppercase tracking-wide text-[var(--udemy-black)]">
+                          <div className="rounded-2xl border border-line bg-surface p-5">
+                            <h4 className="text-sm font-bold text-ink">
                               Official Companion Documentation &amp; Repos
                             </h4>
                             <ul className="mt-3 space-y-2 text-sm">
@@ -687,7 +697,7 @@ export default function LearnCoursePage() {
                                     href={lnk.url}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="inline-flex items-center gap-1.5 font-semibold text-[var(--udemy-purple-deep)] hover:underline"
+                                    className="inline-flex items-center gap-1.5 font-semibold text-brand-ink hover:underline"
                                   >
                                     <ExternalLink className="h-3.5 w-3.5" />
                                     {lnk.label}
@@ -698,7 +708,7 @@ export default function LearnCoursePage() {
                           </div>
                         </>
                       ) : (
-                        <p className="text-sm text-[var(--udemy-muted)]">
+                        <p className="text-sm text-muted">
                           Check the lecture articles and Q&amp;A tab for supplementary notes and code snippets.
                         </p>
                       )}
@@ -708,7 +718,7 @@ export default function LearnCoursePage() {
                   {bottomTab === "qa" ? (
                     <div className="space-y-6">
                       {qaError ? (
-                        <div className="border border-red-300 bg-red-50 p-3 text-xs font-semibold text-red-700">
+                        <div className="rounded-xl border border-danger/40 bg-danger-soft p-3 text-xs font-semibold text-danger">
                           {qaError}
                         </div>
                       ) : null}
@@ -723,17 +733,17 @@ export default function LearnCoursePage() {
 
                       <div className="space-y-4">
                         {qaTree.length === 0 ? (
-                          <p className="text-sm text-[var(--udemy-muted)]">
+                          <p className="text-sm text-muted">
                             No questions yet. Start the discussion!
                           </p>
                         ) : (
                           qaTree.map((q) => (
                             <div
                               key={q.id}
-                              className="border border-[var(--udemy-border)] bg-white p-4"
+                              className="rounded-xl border border-line bg-card p-4"
                             >
-                              <div className="flex items-center justify-between text-xs text-[var(--udemy-muted)]">
-                                <span className="font-bold text-[var(--udemy-black)]">
+                              <div className="flex items-center justify-between text-xs text-muted">
+                                <span className="font-bold text-ink">
                                   {q.user_name}
                                 </span>
                                 <span>
@@ -743,9 +753,9 @@ export default function LearnCoursePage() {
                               <p className="mt-2 text-sm">{q.body}</p>
 
                               {q.replies.length > 0 ? (
-                                <div className="mt-3 space-y-2 border-l-2 border-[var(--udemy-purple)] pl-4">
+                                <div className="mt-3 space-y-2 border-l-2 border-brand-ink pl-4">
                                   {q.replies.map((r) => (
-                                    <div key={r.id} className="bg-[var(--udemy-surface)] p-2.5">
+                                    <div key={r.id} className="bg-surface p-2.5 rounded-xl">
                                       <p className="text-xs font-bold">{r.user_name}</p>
                                       <p className="mt-1 text-sm">{r.body}</p>
                                     </div>
@@ -783,7 +793,7 @@ export default function LearnCoursePage() {
 
                   {bottomTab === "quiz" && activeLecture.quiz ? (
                     <form onSubmit={handleQuizSubmit} className="space-y-6">
-                      <div className="flex items-center justify-between border border-[var(--udemy-border)] bg-[var(--udemy-surface)] p-4">
+                      <div className="flex items-center justify-between rounded-xl border border-line bg-surface p-4">
                         <span className="text-sm font-bold">
                           Passing score: {activeLecture.quiz.passing_score}%
                         </span>
@@ -798,7 +808,7 @@ export default function LearnCoursePage() {
                       {activeLecture.quiz.questions.map((q, idx) => (
                         <div
                           key={q.id}
-                          className="border border-[var(--udemy-border)] p-4"
+                          className="rounded-xl border border-line p-4"
                         >
                           <p className="font-bold">
                             {idx + 1}. {q.question}
@@ -836,7 +846,7 @@ export default function LearnCoursePage() {
                   {bottomTab === "review" ? (
                     <form onSubmit={handleSubmitReview} className="max-w-lg space-y-4">
                       <div>
-                        <label className="mb-1.5 block text-xs font-bold uppercase">
+                        <label className="mb-1.5 block text-sm font-semibold">
                           Rating (1–5 Stars)
                         </label>
                         <div className="flex gap-2">
@@ -850,7 +860,7 @@ export default function LearnCoursePage() {
                               <Star
                                 className={`h-6 w-6 ${
                                   num <= reviewRating
-                                    ? "fill-[var(--udemy-rating)] text-[var(--udemy-rating)]"
+                                    ? "fill-rating text-rating"
                                     : "text-neutral-300"
                                 }`}
                               />
@@ -860,7 +870,7 @@ export default function LearnCoursePage() {
                       </div>
 
                       <div>
-                        <label className="mb-1.5 block text-xs font-bold uppercase">
+                        <label className="mb-1.5 block text-sm font-semibold">
                           Review Comment
                         </label>
                         <textarea
@@ -868,18 +878,18 @@ export default function LearnCoursePage() {
                           value={reviewComment}
                           onChange={(e) => setReviewComment(e.target.value)}
                           placeholder="Share your experience with this course..."
-                          className="w-full border border-[var(--udemy-black)] p-3 text-sm"
+                          className="w-full rounded-xl border border-field bg-card p-3 text-sm text-ink placeholder:text-muted focus:border-brand-ink"
                         />
                       </div>
 
                       <Button type="submit">Submit Review</Button>
                       {reviewSaved ? (
-                        <p className="text-sm font-bold text-emerald-700">
+                        <p className="text-sm font-bold text-success">
                           {reviewSaved}
                         </p>
                       ) : null}
                       {reviewError ? (
-                        <p className="text-sm font-bold text-red-600">
+                        <p className="text-sm font-bold text-danger">
                           {reviewError}
                         </p>
                       ) : null}
@@ -893,24 +903,24 @@ export default function LearnCoursePage() {
 
         {/* Collapsible Right Curriculum Drawer */}
         {drawerOpen ? (
-          <aside className="w-full border-t border-[var(--udemy-border)] bg-[var(--udemy-surface)] lg:w-96 lg:border-l lg:border-t-0">
-            <div className="border-b border-[var(--udemy-border)] bg-white px-4 py-3 font-bold">
+          <aside className="w-full border-t border-line bg-surface lg:w-96 lg:border-l lg:border-t-0">
+            <div className="border-b border-line bg-card px-4 py-3 font-bold">
               Course content
             </div>
             <div className="max-h-[calc(100vh-7rem)] overflow-y-auto">
               {data.sections.map((sec) => (
-                <div key={sec.id} className="border-b border-[var(--udemy-border)]">
-                  <div className="bg-[var(--udemy-surface)] px-4 py-3 text-xs font-extrabold uppercase tracking-wide text-[var(--udemy-black)]">
+                <div key={sec.id} className="border-b border-line">
+                  <div className="bg-surface px-4 py-3 text-xs font-bold text-muted">
                     {sec.title}
                   </div>
-                  <ul className="divide-y divide-[var(--udemy-border)] bg-white">
+                  <ul className="divide-y divide-line bg-card">
                     {sec.lectures.map((lec) => {
                       const isCurrent = activeLecture?.id === lec.id;
                       return (
                         <li
                           key={lec.id}
                           className={`flex items-start gap-3 px-4 py-3 text-sm transition-colors ${
-                            isCurrent ? "bg-[#F3E8FF]" : "hover:bg-[var(--udemy-surface)]"
+                            isCurrent ? "bg-brand-soft" : "hover:bg-hover"
                           }`}
                         >
                           <input
@@ -936,14 +946,14 @@ export default function LearnCoursePage() {
                             onClick={() => setActiveLectureId(lec.id)}
                             className="flex-1 text-left"
                           >
-                            <p className="font-semibold text-[var(--udemy-black)]">
+                            <p className="font-semibold text-ink">
                               {lec.title}
                             </p>
-                            <p className="mt-1 flex items-center gap-2 text-xs text-[var(--udemy-muted)]">
+                            <p className="mt-1 flex items-center gap-2 text-xs text-muted">
                               {lec.content_type === "VID" ? (
                                 <PlayCircle className="h-3.5 w-3.5" />
                               ) : lec.content_type === "QUIZ" ? (
-                                <HelpCircle className="h-3.5 w-3.5 text-[var(--udemy-purple)]" />
+                                <HelpCircle className="h-3.5 w-3.5 text-brand-ink" />
                               ) : (
                                 <FileText className="h-3.5 w-3.5" />
                               )}

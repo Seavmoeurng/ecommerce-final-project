@@ -105,7 +105,7 @@ export default function CourseDetailPage() {
 
   if (loading) {
     return (
-      <div className="udemy-container py-16 text-sm text-[var(--udemy-muted)]">
+      <div className="udemy-container py-16 text-sm text-muted">
         Loading course details...
       </div>
     );
@@ -155,10 +155,10 @@ export default function CourseDetailPage() {
   return (
     <div>
       {/* Dark Hero Banner */}
-      <section className="bg-[var(--udemy-black)] text-white">
+      <section className="bg-night text-white">
         <div className="udemy-container grid gap-10 py-10 lg:grid-cols-12">
           <div className="lg:col-span-8">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#C0C4FC]">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-night-accent">
               <Link href="/courses" className="hover:underline">
                 Courses
               </Link>
@@ -180,9 +180,9 @@ export default function CourseDetailPage() {
 
             <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
               <Badge variant="bestseller">Bestseller</Badge>
-              <span className="flex items-center gap-1 font-bold text-[#F3CA8C]">
+              <span className="flex items-center gap-1 font-bold text-amber-300">
                 {course.avg_rating.toFixed(1)}
-                <Star className="h-4 w-4 fill-[#F3CA8C]" />
+                <Star className="h-4 w-4 fill-amber-300" />
               </span>
               <span className="text-neutral-300">
                 ({course.total_students.toLocaleString()} students)
@@ -203,11 +203,11 @@ export default function CourseDetailPage() {
 
           {/* Sticky Purchase Card */}
           <div className="lg:col-span-4">
-            <div className="border border-[var(--udemy-border)] bg-white text-[var(--udemy-black)] shadow-xl lg:sticky lg:top-24">
+            <div className="overflow-hidden rounded-2xl border border-line bg-card text-ink shadow-xl lg:sticky lg:top-24">
               <CourseThumbnail
                 src={course.thumbnail_url}
                 title={course.title}
-                className="aspect-video w-full border-b border-[var(--udemy-border)]"
+                className="aspect-video w-full border-b border-line"
               />
               <div className="p-6">
                 <div className="text-3xl font-extrabold">
@@ -243,32 +243,32 @@ export default function CourseDetailPage() {
                 )}
 
                 {cartMsg ? (
-                  <p className="mt-2 text-center text-xs font-bold text-[var(--udemy-purple-deep)]">
+                  <p className="mt-2 text-center text-xs font-bold text-brand-ink">
                     {cartMsg}
                   </p>
                 ) : null}
 
-                <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-[var(--udemy-muted)]">
+                <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-muted">
                   <ShieldCheck className="h-4 w-4" />
                   30-Day Money-Back Guarantee
                 </p>
 
-                <div className="mt-5 space-y-2 border-t border-[var(--udemy-border)] pt-4 text-xs text-[var(--udemy-black)]">
+                <div className="mt-5 space-y-2 border-t border-line pt-4 text-xs text-ink">
                   <p className="font-bold">This course includes:</p>
                   <p className="flex items-center gap-2">
-                    <Clock className="h-4 w-4 text-[var(--udemy-muted)]" />
+                    <Clock className="h-4 w-4 text-muted" />
                     {formatDuration(course.total_duration_sec)} on-demand content
                   </p>
                   <p className="flex items-center gap-2">
-                    <PlayCircle className="h-4 w-4 text-[var(--udemy-muted)]" />
+                    <PlayCircle className="h-4 w-4 text-muted" />
                     {course.total_lectures} lectures across {course.sections.length} sections
                   </p>
                   <p className="flex items-center gap-2">
-                    <FileText className="h-4 w-4 text-[var(--udemy-muted)]" />
+                    <FileText className="h-4 w-4 text-muted" />
                     Downloadable PDF Study Guide &amp; Lab Notes
                   </p>
                   <p className="flex items-center gap-2">
-                    <Award className="h-4 w-4 text-[var(--udemy-muted)]" />
+                    <Award className="h-4 w-4 text-muted" />
                     Verified PDF Certificate of Completion
                   </p>
                 </div>
@@ -282,9 +282,9 @@ export default function CourseDetailPage() {
       <section className="udemy-container py-10 lg:grid lg:grid-cols-12 lg:gap-10">
         <div className="space-y-10 lg:col-span-8">
           {/* Description */}
-          <div className="border border-[var(--udemy-border)] bg-white p-6">
+          <div className="rounded-2xl border border-line bg-card p-6">
             <h2 className="text-xl font-bold">Course Description</h2>
-            <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-[var(--udemy-black)]">
+            <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-ink">
               {course.description || course.subtitle}
             </p>
           </div>
@@ -293,13 +293,13 @@ export default function CourseDetailPage() {
           <div>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-xl font-bold">Course content</h2>
-              <span className="text-xs text-[var(--udemy-muted)]">
+              <span className="text-xs text-muted">
                 {course.sections.length} sections • {course.total_lectures} lectures •{" "}
                 {formatDuration(course.total_duration_sec)}
               </span>
             </div>
 
-            <div className="border border-[var(--udemy-border)]">
+            <div className="overflow-hidden rounded-2xl border border-line">
               {course.sections.map((sec, idx) => (
                 <AccordionItem
                   key={sec.id}
@@ -307,7 +307,7 @@ export default function CourseDetailPage() {
                   subtitle={`${sec.lectures.length} lectures`}
                   defaultOpen={idx === 0}
                 >
-                  <ul className="divide-y divide-[var(--udemy-border)]">
+                  <ul className="divide-y divide-line">
                     {sec.lectures.map((lec) => (
                       <li
                         key={lec.id}
@@ -315,11 +315,11 @@ export default function CourseDetailPage() {
                       >
                         <div className="flex items-center gap-3">
                           {lec.content_type === "VID" ? (
-                            <PlayCircle className="h-4 w-4 shrink-0 text-[var(--udemy-black)]" />
+                            <PlayCircle className="h-4 w-4 shrink-0 text-ink" />
                           ) : lec.content_type === "QUIZ" ? (
-                            <HelpCircle className="h-4 w-4 shrink-0 text-[var(--udemy-purple)]" />
+                            <HelpCircle className="h-4 w-4 shrink-0 text-brand-ink" />
                           ) : (
-                            <FileText className="h-4 w-4 shrink-0 text-[var(--udemy-muted)]" />
+                            <FileText className="h-4 w-4 shrink-0 text-muted" />
                           )}
                           <span>{lec.title}</span>
                         </div>
@@ -329,14 +329,14 @@ export default function CourseDetailPage() {
                             <button
                               type="button"
                               onClick={() => setPreviewLecture(lec)}
-                              className="font-bold text-[var(--udemy-purple-deep)] underline"
+                              className="font-bold text-brand-ink underline"
                             >
                               Preview
                             </button>
                           ) : (
-                            <Lock className="h-3.5 w-3.5 text-[var(--udemy-muted)]" />
+                            <Lock className="h-3.5 w-3.5 text-muted" />
                           )}
-                          <span className="font-mono text-[var(--udemy-muted)]">
+                          <span className="font-mono text-muted">
                             {formatDuration(lec.duration_sec)}
                           </span>
                         </div>
@@ -349,23 +349,23 @@ export default function CourseDetailPage() {
           </div>
 
           {/* Instructor Bio */}
-          <div className="border border-[var(--udemy-border)] bg-[var(--udemy-surface)] p-6">
+          <div className="rounded-2xl border border-line bg-surface p-6">
             <h2 className="text-xl font-bold">Instructor</h2>
             <div className="mt-4 flex items-start gap-4">
-              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[var(--udemy-black)] text-xl font-extrabold text-white">
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-night text-xl font-extrabold text-white">
                 {course.instructor.full_name.slice(0, 1).toUpperCase()}
               </div>
               <div>
-                <h3 className="text-lg font-bold text-[var(--udemy-purple-deep)]">
+                <h3 className="text-lg font-bold text-brand-ink">
                   {course.instructor.full_name}
                 </h3>
                 {course.instructor.headline ? (
-                  <p className="text-sm text-[var(--udemy-muted)]">
+                  <p className="text-sm text-muted">
                     {course.instructor.headline}
                   </p>
                 ) : null}
-                <p className="mt-2 flex items-center gap-2 text-xs text-[var(--udemy-black)]">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                <p className="mt-2 flex items-center gap-2 text-xs text-ink">
+                  <CheckCircle2 className="h-4 w-4 text-success" />
                   Verified Platform Instructor
                 </p>
               </div>
@@ -375,17 +375,17 @@ export default function CourseDetailPage() {
           {/* 1-5 Star Review Histogram & Student Reviews */}
           <div>
             <h2 className="text-xl font-bold">Student feedback</h2>
-            <div className="mt-4 grid gap-6 border border-[var(--udemy-border)] bg-white p-6 sm:grid-cols-12">
+            <div className="mt-4 grid gap-6 rounded-2xl border border-line bg-card p-6 sm:grid-cols-12">
               <div className="flex flex-col items-center justify-center sm:col-span-4">
-                <span className="text-5xl font-extrabold text-[var(--udemy-rating)]">
+                <span className="text-5xl font-extrabold text-rating">
                   {(reviews?.total_reviews ? reviews.avg_rating : course.avg_rating).toFixed(1)}
                 </span>
-                <div className="mt-2 flex text-[var(--udemy-rating)]">
+                <div className="mt-2 flex text-rating">
                   {Array.from({ length: 5 }).map((_, i) => (
-                    <Star key={i} className="h-4 w-4 fill-[var(--udemy-rating)]" />
+                    <Star key={i} className="h-4 w-4 fill-rating" />
                   ))}
                 </div>
-                <span className="mt-1 text-xs font-bold text-[var(--udemy-rating)]">
+                <span className="mt-1 text-xs font-bold text-rating">
                   {reviews?.total_reviews ?? 0} verified reviews
                 </span>
               </div>
@@ -400,13 +400,13 @@ export default function CourseDetailPage() {
                   return (
                     <div key={star} className="flex items-center gap-3 text-xs">
                       <span className="w-10 font-bold">{star} star</span>
-                      <div className="h-2.5 flex-1 bg-[var(--udemy-border)]">
+                      <div className="h-2.5 flex-1 bg-line">
                         <div
-                          className="h-full bg-[var(--udemy-muted)]"
+                          className="h-full bg-muted"
                           style={{ width: `${pct}%` }}
                         />
                       </div>
-                      <span className="w-10 text-right font-mono text-[var(--udemy-muted)]">
+                      <span className="w-10 text-right font-mono text-muted">
                         {pct}%
                       </span>
                     </div>
@@ -420,15 +420,15 @@ export default function CourseDetailPage() {
                 {reviews.items.map((rev) => (
                   <div
                     key={rev.id}
-                    className="border border-[var(--udemy-border)] bg-white p-4"
+                    className="rounded-xl border border-line bg-card p-4"
                   >
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-bold">{rev.user_name}</span>
-                      <span className="flex items-center gap-1 text-xs font-bold text-[var(--udemy-rating)]">
-                        {rev.rating} <Star className="h-3.5 w-3.5 fill-[var(--udemy-rating)]" />
+                      <span className="flex items-center gap-1 text-xs font-bold text-rating">
+                        {rev.rating} <Star className="h-3.5 w-3.5 fill-rating" />
                       </span>
                     </div>
-                    <p className="mt-2 text-sm text-[var(--udemy-black)]">
+                    <p className="mt-2 text-sm text-ink">
                       {rev.comment}
                     </p>
                   </div>
@@ -451,7 +451,7 @@ export default function CourseDetailPage() {
         {previewLecture ? (
           previewLecture.content_type === "VID" ? (
             previewLoading ? (
-              <div className="flex aspect-video w-full items-center justify-center bg-[#1C1D1F] text-sm text-neutral-300">
+              <div className="flex aspect-video w-full items-center justify-center bg-night text-sm text-neutral-300">
                 Loading signed HLS stream...
               </div>
             ) : (
@@ -462,7 +462,7 @@ export default function CourseDetailPage() {
               />
             )
           ) : (
-            <div className="whitespace-pre-line bg-[var(--udemy-surface)] p-4 text-sm">
+            <div className="whitespace-pre-line bg-surface p-4 text-sm rounded-xl">
               {previewLecture.article_content ?? "Free preview article content."}
             </div>
           )

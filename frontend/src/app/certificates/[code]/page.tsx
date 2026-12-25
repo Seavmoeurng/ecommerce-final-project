@@ -30,7 +30,7 @@ export default function CertificateVerificationPage() {
 
   if (loading) {
     return (
-      <div className="udemy-container py-20 text-center text-sm text-[var(--udemy-muted)]">
+      <div className="udemy-container py-20 text-center text-sm text-muted">
         Verifying certificate...
       </div>
     );
@@ -39,8 +39,8 @@ export default function CertificateVerificationPage() {
   if (!cert || !cert.valid) {
     return (
       <div className="udemy-container py-20 text-center">
-        <h1 className="text-2xl font-bold text-red-600">Certificate Not Found</h1>
-        <p className="mt-2 text-sm text-[var(--udemy-muted)]">
+        <h1 className="text-2xl font-bold text-danger">Certificate Not Found</h1>
+        <p className="mt-2 text-sm text-muted">
           No certificate matches verification code{" "}
           <code className="font-mono">{code}</code>.
         </p>
@@ -53,10 +53,10 @@ export default function CertificateVerificationPage() {
 
   return (
     <div className="udemy-container flex min-h-[70vh] items-center justify-center py-12">
-      <div className="w-full max-w-2xl border-2 border-[var(--udemy-black)] bg-white p-8 shadow-xl">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--udemy-border)] pb-4">
+      <div className="w-full max-w-2xl border-2 border-field bg-card p-8 shadow-xl rounded-2xl">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
           <div className="flex items-center gap-2">
-            <Award className="h-7 w-7 text-[var(--udemy-purple)]" />
+            <Award className="h-7 w-7 text-brand-ink" />
             <span className="text-lg font-extrabold">Verified Certificate</span>
           </div>
           <Badge variant="success">
@@ -65,30 +65,30 @@ export default function CertificateVerificationPage() {
         </div>
 
         <div className="py-8 text-center">
-          <p className="text-xs font-bold uppercase tracking-widest text-[var(--udemy-muted)]">
+          <p className="text-sm font-semibold text-muted">
             Certificate of Completion
           </p>
-          <h1 className="mt-3 text-3xl font-extrabold text-[var(--udemy-purple-deep)]">
+          <h1 className="mt-3 text-3xl font-extrabold text-brand-ink">
             {cert.student_name}
           </h1>
-          <p className="mt-3 text-sm text-[var(--udemy-muted)]">
+          <p className="mt-3 text-sm text-muted">
             has successfully completed the online course
           </p>
-          <h2 className="mt-2 text-xl font-bold text-[var(--udemy-black)]">
+          <h2 className="mt-2 text-xl font-bold text-ink">
             {cert.course_title}
           </h2>
         </div>
 
-        <div className="grid gap-3 border-t border-[var(--udemy-border)] pt-5 text-xs sm:grid-cols-2">
+        <div className="grid gap-3 border-t border-line pt-5 text-xs sm:grid-cols-2">
           <div>
-            <span className="text-[var(--udemy-muted)]">Verification Code:</span>
-            <p className="font-mono font-bold text-[var(--udemy-black)]">
+            <span className="text-muted">Verification Code:</span>
+            <p className="font-mono font-bold text-ink">
               {cert.verification_code}
             </p>
           </div>
           <div>
-            <span className="text-[var(--udemy-muted)]">Issued On:</span>
-            <p className="font-bold text-[var(--udemy-black)]">
+            <span className="text-muted">Issued On:</span>
+            <p className="font-bold text-ink">
               {new Date(cert.issued_at).toLocaleDateString()}
             </p>
           </div>

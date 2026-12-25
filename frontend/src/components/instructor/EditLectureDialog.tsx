@@ -103,25 +103,25 @@ export function EditLectureDialog({
     <Dialog open onClose={onClose} title="Edit Lecture">
       <form onSubmit={handleSubmit} className="space-y-4 text-sm">
         <label className="block space-y-1.5">
-          <span className="text-xs font-bold uppercase">Title</span>
+          <span className="text-sm font-semibold">Title</span>
           <Input required maxLength={255} value={title} onChange={(e) => setTitle(e.target.value)} />
         </label>
 
         {lecture.content_type === "ART" ? (
           <label className="block space-y-1.5">
-            <span className="text-xs font-bold uppercase">Article</span>
+            <span className="text-sm font-semibold">Article</span>
             <textarea
               rows={8}
               value={article}
               onChange={(e) => setArticle(e.target.value)}
-              className="w-full border border-[var(--udemy-black)] p-3 text-sm"
+              className="w-full rounded-xl border border-field bg-card p-3 text-sm text-ink placeholder:text-muted focus:border-brand-ink"
             />
           </label>
         ) : null}
 
         {lecture.content_type === "VID" ? (
-          <div className="space-y-3 border border-[var(--udemy-border)] bg-[var(--udemy-surface)] p-4">
-            <p className="text-xs text-[var(--udemy-muted)]">
+          <div className="space-y-3 rounded-xl border border-line bg-surface p-4">
+            <p className="text-xs text-muted">
               {lecture.media_id
                 ? "This lecture uses an uploaded video. To replace it, paste a YouTube URL or upload a new file."
                 : "Change the YouTube URL, or upload a file to replace it."}
@@ -139,7 +139,7 @@ export function EditLectureDialog({
               accept="video/mp4,video/*"
               aria-label="Video file"
               onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-              className="text-xs"
+              className="max-w-full text-xs text-muted file:mr-3 file:cursor-pointer file:rounded-xl file:border-0 file:bg-brand-soft file:px-3.5 file:py-2 file:text-xs file:font-bold file:text-brand-ink hover:file:bg-hover"
             />
           </div>
         ) : null}
@@ -148,7 +148,7 @@ export function EditLectureDialog({
           quiz ? (
             <QuizEditor draft={quiz} onChange={setQuiz} />
           ) : error ? null : (
-            <p className="text-[var(--udemy-muted)]">Loading quiz...</p>
+            <p className="text-muted">Loading quiz...</p>
           )
         ) : null}
 
@@ -157,7 +157,7 @@ export function EditLectureDialog({
           Allow Free Preview
         </label>
 
-        {error ? <p className="font-semibold text-red-700">{error}</p> : null}
+        {error ? <p className="font-semibold text-danger">{error}</p> : null}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={onClose}>
             Cancel

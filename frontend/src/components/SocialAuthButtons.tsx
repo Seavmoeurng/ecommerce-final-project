@@ -133,7 +133,7 @@ export function SocialAuthButtons({
         type="button"
         disabled={isBusy}
         onClick={() => void handleOAuthClick("google")}
-        className="flex h-12 w-full items-center justify-center gap-3 border border-[#D1D7DC] bg-white px-4 text-sm font-bold text-[#1C1D1F] transition-colors hover:border-[#1C1D1F] hover:bg-[#F7F9FA] disabled:cursor-not-allowed disabled:opacity-60"
+        className="flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-line bg-card px-4 text-sm font-bold text-ink transition-colors hover:border-field hover:bg-hover disabled:cursor-not-allowed disabled:opacity-60"
       >
         <GoogleIcon />
         <span>
@@ -147,7 +147,7 @@ export function SocialAuthButtons({
         type="button"
         disabled={isBusy}
         onClick={() => void handleOAuthClick("facebook")}
-        className="flex h-12 w-full items-center justify-center gap-3 border border-[#D1D7DC] bg-white px-4 text-sm font-bold text-[#1C1D1F] transition-colors hover:border-[#1C1D1F] hover:bg-[#F7F9FA] disabled:cursor-not-allowed disabled:opacity-60"
+        className="flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-line bg-card px-4 text-sm font-bold text-ink transition-colors hover:border-field hover:bg-hover disabled:cursor-not-allowed disabled:opacity-60"
       >
         <FacebookIcon />
         <span>
@@ -158,11 +158,11 @@ export function SocialAuthButtons({
       </button>
 
       <div className="relative flex items-center py-2">
-        <div className="flex-grow border-t border-[#D1D7DC]" />
-        <span className="mx-3 shrink-0 text-xs font-semibold lowercase tracking-wide text-[#6A6F73]">
+        <div className="flex-grow border-t border-line" />
+        <span className="mx-3 shrink-0 text-xs font-semibold lowercase tracking-wide text-muted">
           or
         </span>
-        <div className="flex-grow border-t border-[#D1D7DC]" />
+        <div className="flex-grow border-t border-line" />
       </div>
     </div>
   );

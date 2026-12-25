@@ -5,9 +5,9 @@ import { PlayCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const PALETTES = [
-  "from-[#1C1D1F] via-[#3B1D5E] to-[#A435F0]",
+  "from-[#1E1533] via-[#4C1D95] to-[#8B5CF6]",
   "from-[#0F172A] via-[#1E3A8A] to-[#2563EB]",
-  "from-[#1C1D1F] via-[#134E4A] to-[#0D9488]",
+  "from-[#10231F] via-[#134E4A] to-[#0D9488]",
   "from-[#271C3A] via-[#6D28D9] to-[#9333EA]",
   "from-[#1E293B] via-[#334155] to-[#475569]",
 ];
@@ -28,7 +28,7 @@ export function CourseThumbnail({
 
   if (src && !failed) {
     return (
-      <div className={cn("relative overflow-hidden bg-[#1C1D1F]", className)}>
+      <div className={cn("relative overflow-hidden bg-night", className)}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={src}

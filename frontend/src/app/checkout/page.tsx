@@ -34,7 +34,7 @@ export default function CheckoutPage() {
     return (
       <div className="udemy-container py-16 text-center">
         <h1 className="text-2xl font-bold">Sign in required</h1>
-        <p className="mt-2 text-sm text-[var(--udemy-muted)]">
+        <p className="mt-2 text-sm text-muted">
           Please log in with a Student account to complete checkout.
         </p>
         <Link href="/login" className="mt-5 inline-block">
@@ -47,15 +47,15 @@ export default function CheckoutPage() {
   if (completed) {
     return (
       <div className="udemy-container flex min-h-[65vh] items-center justify-center py-12">
-        <div className="w-full max-w-xl border border-[var(--udemy-border)] bg-white p-8 text-center shadow-sm">
-          <CheckCircle2 className="mx-auto h-14 w-14 text-emerald-600" />
-          <h1 className="mt-4 text-2xl font-extrabold text-[var(--udemy-black)]">
+        <div className="w-full max-w-xl rounded-2xl border border-line bg-card p-8 text-center shadow-sm">
+          <CheckCircle2 className="mx-auto h-14 w-14 text-success" />
+          <h1 className="mt-4 text-2xl font-extrabold text-ink">
             Order Paid &amp; Courses Unlocked!
           </h1>
-          <p className="mt-2 text-sm text-[var(--udemy-muted)]">
+          <p className="mt-2 text-sm text-muted">
             {completed.message} Your enrollments are being provisioned automatically via RabbitMQ.
           </p>
-          <div className="mt-5 border border-[var(--udemy-border)] bg-[var(--udemy-surface)] p-4 text-left text-xs">
+          <div className="mt-5 rounded-xl border border-line bg-surface p-4 text-left text-xs">
             <p className="font-mono">Order ID: {completed.order.id}</p>
             <p className="mt-1 font-bold">
               Total Paid: {formatPrice(completed.order.total_amount)}
@@ -121,16 +121,16 @@ export default function CheckoutPage() {
 
   return (
     <div className="udemy-container py-10">
-      <h1 className="text-3xl font-extrabold text-[var(--udemy-black)]">Checkout</h1>
+      <h1 className="text-3xl font-extrabold text-ink">Checkout</h1>
 
       {error ? (
-        <div className="mt-4 border border-red-300 bg-red-50 p-3 text-sm text-red-700">
+        <div className="mt-4 rounded-xl border border-danger/40 bg-danger-soft p-3 text-sm text-danger">
           {error}
         </div>
       ) : null}
 
       {cart.items.length === 0 ? (
-        <div className="mt-8 border border-[var(--udemy-border)] bg-[var(--udemy-surface)] p-10 text-center">
+        <div className="mt-8 rounded-2xl border border-line bg-surface p-10 text-center">
           <p className="font-bold">Your cart is empty.</p>
           <Link href="/courses" className="mt-4 inline-block">
             <Button>Browse courses</Button>
@@ -138,12 +138,12 @@ export default function CheckoutPage() {
         </div>
       ) : (
         <div className="mt-8 grid gap-8 lg:grid-cols-12">
-          <div className="space-y-6 lg:col-span-7">
-            <div className="border border-[var(--udemy-border)] bg-white p-6">
+          <div className="min-w-0 space-y-6 lg:col-span-7">
+            <div className="rounded-2xl border border-line bg-card p-6">
               <h2 className="flex items-center gap-2 text-lg font-bold">
                 <CreditCard className="h-5 w-5" /> Payment Method
               </h2>
-              <p className="mt-2 text-sm text-[var(--udemy-muted)]">
+              <p className="mt-2 text-sm text-muted">
                 {isFree
                   ? "Nothing to pay. Confirm to unlock your courses."
                   : config?.sandbox_enabled
@@ -155,7 +155,7 @@ export default function CheckoutPage() {
                 {isFree || config?.sandbox_enabled ? (
                   <Button
                     size="lg"
-                    className="w-full"
+                    className="h-auto min-h-12 w-full whitespace-normal py-3"
                     disabled={processing}
                     onClick={() => void handleCheckout("sandbox")}
                   >
@@ -163,14 +163,14 @@ export default function CheckoutPage() {
                       ? "Processing payment..."
                       : isFree
                         ? "Enroll for free"
-                        : `1-Click Sandbox Instant Pay (${formatPrice(cart.total)})`}
+                        : `Sandbox Instant Pay (${formatPrice(cart.total)})`}
                   </Button>
                 ) : null}
                 {!isFree && config ? (
                   <Button
                     size="lg"
                     variant={config.sandbox_enabled ? "outline" : "default"}
-                    className="w-full"
+                    className="h-auto min-h-12 w-full whitespace-normal py-3"
                     disabled={processing || !config.stripe_enabled}
                     onClick={() => void handleCheckout("stripe")}
                   >
@@ -182,9 +182,9 @@ export default function CheckoutPage() {
               </div>
             </div>
 
-            <div className="border border-[var(--udemy-border)] bg-white p-6">
+            <div className="rounded-2xl border border-line bg-card p-6">
               <h2 className="text-lg font-bold">Order Details</h2>
-              <ul className="mt-4 divide-y divide-[var(--udemy-border)]">
+              <ul className="mt-4 divide-y divide-line">
                 {cart.items.map((item) => (
                   <li
                     key={item.course_id}
@@ -196,7 +196,7 @@ export default function CheckoutPage() {
                         {item.coupon_code ? (
                           <Badge variant="purple">{item.coupon_code}</Badge>
                         ) : null}
-                        <span className="text-xs text-[var(--udemy-muted)]">
+                        <span className="text-xs text-muted">
                           Revenue Split: {item.instructor_share_pct}% Instructor
                         </span>
                       </div>
@@ -209,7 +209,7 @@ export default function CheckoutPage() {
           </div>
 
           <div className="lg:col-span-5">
-            <div className="border border-[var(--udemy-border)] bg-[var(--udemy-surface)] p-6">
+            <div className="rounded-2xl border border-line bg-surface p-6">
               <h2 className="text-lg font-bold">Summary</h2>
               <div className="mt-4 space-y-2 text-sm">
                 <div className="flex justify-between">
@@ -217,18 +217,18 @@ export default function CheckoutPage() {
                   <span>{formatPrice(cart.subtotal)}</span>
                 </div>
                 {cart.discount_total > 0 ? (
-                  <div className="flex justify-between text-emerald-700">
+                  <div className="flex justify-between text-success">
                     <span>Coupon Discount ({cart.coupon_code}):</span>
                     <span>-{formatPrice(cart.discount_total)}</span>
                   </div>
                 ) : null}
-                <div className="flex justify-between border-t border-[var(--udemy-border)] pt-3 text-lg font-extrabold">
+                <div className="flex justify-between border-t border-line pt-3 text-lg font-extrabold">
                   <span>Total:</span>
                   <span>{formatPrice(cart.total)}</span>
                 </div>
               </div>
 
-              <div className="mt-5 flex items-center gap-2 text-xs text-[var(--udemy-muted)]">
+              <div className="mt-5 flex items-center gap-2 text-xs text-muted">
                 <Lock className="h-4 w-4" />
                 <span>Encrypted transaction •</span>
                 <ShieldCheck className="h-4 w-4" />
