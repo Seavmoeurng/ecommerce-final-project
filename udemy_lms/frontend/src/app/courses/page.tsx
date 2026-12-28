@@ -266,7 +266,7 @@ function CoursesContent() {
         {/* Course Grid */}
         <div className="lg:col-span-9">
           {loading ? (
-            <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
               {Array.from({ length: 6 }).map((_, idx) => (
                 <div
                   key={idx}
@@ -292,7 +292,7 @@ function CoursesContent() {
             </div>
           ) : (
             <>
-              <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
                 {data.items.map((course) => (
                   <CourseCard key={course.id} course={course} showPopover={false} />
                 ))}

@@ -92,7 +92,7 @@ textarea {
 }
 
 .udemy-container {
-  @apply mx-auto w-full max-w-[1340px] px-4 sm:px-6 lg:px-8;
+  @apply w-full px-4 sm:px-6 lg:px-8;
 }
 
 *:focus-visible {

@@ -40,9 +40,6 @@ const config: Config = {
         sans: ["var(--font-inter)", "var(--font-khmer)", "system-ui", "-apple-system", "sans-serif"],
         mono: ["var(--font-jetbrains-mono)", "var(--font-khmer)", "ui-monospace", "SFMono-Regular", "monospace"],
       },
-      maxWidth: {
-        container: "1340px",
-      },
     },
   },
   plugins: [],
