@@ -1,0 +1,99 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Colour tokens, as RGB channels so Tailwind opacity modifiers work (bg-brand/20).
+ * Components use the names in tailwind.config.ts, never raw colours, so both themes stay in step.
+ * "night" areas (hero, footer, video player) are dark in both themes.
+ */
+:root {
+  color-scheme: light;
+
+  --canvas: 251 250 254;
+  --card: 255 255 255;
+  --surface: 244 242 250;
+  --hover: 235 231 246;
+  --line: 226 222 236;
+  --field: 142 135 160;
+
+  --ink: 28 24 40;
+  --muted: 98 92 114;
+
+  --brand: 109 40 217;
+  --brand-hover: 91 33 182;
+  --brand-ink: 109 40 217;
+  --brand-soft: 240 233 254;
+
+  --danger: 180 35 40;
+  --danger-soft: 253 235 235;
+  --success: 6 105 75;
+  --success-soft: 222 246 235;
+  --warning: 138 77 6;
+  --warning-soft: 254 242 214;
+  --rating: 160 88 8;
+
+  --night: 30 21 51;
+  --night-raised: 46 35 74;
+  --night-line: 74 61 107;
+  --night-accent: 200 182 255;
+}
+
+:root.dark {
+  color-scheme: dark;
+
+  --canvas: 18 16 25;
+  --card: 28 25 38;
+  --surface: 37 33 49;
+  --hover: 49 44 65;
+  --line: 56 50 73;
+  --field: 118 109 141;
+
+  --ink: 243 241 248;
+  --muted: 172 165 188;
+
+  --brand: 124 58 237;
+  --brand-hover: 109 40 217;
+  --brand-ink: 190 168 255;
+  --brand-soft: 52 38 88;
+
+  --danger: 255 158 158;
+  --danger-soft: 71 29 35;
+  --success: 110 224 178;
+  --success-soft: 18 58 46;
+  --warning: 250 200 110;
+  --warning-soft: 66 48 18;
+  --rating: 245 181 84;
+
+  --night: 27 21 43;
+  --night-raised: 42 34 65;
+  --night-line: 66 56 95;
+}
+
+body {
+  @apply bg-canvas text-ink antialiased;
+}
+
+input,
+select,
+textarea {
+  accent-color: rgb(var(--brand));
+}
+
+.udemy-container {
+  @apply mx-auto w-full max-w-[1340px] px-4 sm:px-6 lg:px-8;
+}
+
+*:focus-visible {
+  outline: 2px solid rgb(var(--brand-ink));
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
