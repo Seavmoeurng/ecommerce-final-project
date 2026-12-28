@@ -10,7 +10,7 @@ from app.core.consumers import catalog_consumer
 from app.core.exceptions import ProblemException, register_exception_handlers
 from app.core.redis_client import close_redis, ping_redis
 from app.db.session import engine, get_db
-from app.routers import admin, instructor, public, wishlist
+from app.routers import admin, instructor, public, recommendations, wishlist
 
 settings = get_settings()
 
@@ -39,6 +39,7 @@ app.include_router(public.router)
 app.include_router(instructor.router)
 app.include_router(admin.router)
 app.include_router(wishlist.router)
+app.include_router(recommendations.router)
 
 
 @app.api_route("/health", methods=["GET", "HEAD"], status_code=status.HTTP_200_OK)

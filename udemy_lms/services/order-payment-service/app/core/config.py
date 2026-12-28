@@ -16,6 +16,15 @@ class Settings(BaseSettings):
     stripe_secret_key: str = ""
     stripe_webhook_secret: str = ""
     payment_sandbox_mode: bool = True
+    # KHQR: "simulated" (no money moves), "live" (real Bakong payments) or "off".
+    khqr_mode: str = "simulated"
+    bakong_account_id: str = ""
+    bakong_api_token: str = ""
+    bakong_api_url: str = "https://api-bakong.nbc.gov.kh"
+    khqr_merchant_name: str = "Udemy LMS"
+    khqr_merchant_city: str = "Phnom Penh"
+    khqr_expiry_minutes: int = 10
+    refund_window_days: int = 30
     frontend_url: str = "http://localhost:3000"
 
     @property
@@ -33,6 +42,17 @@ class Settings(BaseSettings):
     def has_live_stripe_key(self) -> bool:
         key = self.stripe_secret_key.strip()
         return key.startswith("sk_") and "placeholder" not in key.lower()
+
+    @property
+    def active_khqr_mode(self) -> str:
+        """The KHQR mode that can really run. Incomplete live settings switch KHQR off."""
+        mode = self.khqr_mode.strip().lower()
+        if mode == "live":
+            ready = "@" in self.bakong_account_id and bool(self.bakong_api_token.strip())
+            return "live" if ready else "off"
+        if mode == "simulated" and self.payment_sandbox_mode:
+            return "simulated"
+        return "off"
 
     @property
     def has_live_webhook_secret(self) -> bool:

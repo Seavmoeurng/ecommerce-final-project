@@ -36,6 +36,7 @@ import type {
   ReviewItem,
 } from "@/lib/types";
 import { formatDuration } from "@/lib/utils";
+import { useI18n } from "@/contexts/LanguageContext";
 
 const MINIO_PUBLIC_URL = (
   process.env.NEXT_PUBLIC_MINIO_URL ?? "http://localhost:9000"
@@ -159,6 +160,7 @@ function FormattedArticle({ content }: { content: string }) {
 }
 
 export default function LearnCoursePage() {
+  const { t, locale } = useI18n();
   const params = useParams<{ courseId: string }>();
   const courseId = params?.courseId ?? "";
   const { user } = useAuth();
@@ -202,9 +204,7 @@ export default function LearnCoursePage() {
       }
     } catch (err) {
       setError(
-        err instanceof ApiError
-          ? err.detail
-          : "Unable to load course player. Confirm you are enrolled."
+        err instanceof ApiError ? t(err.detail) : t("Unable to load course player. Confirm you are enrolled.")
       );
     } finally {
       setLoading(false);
@@ -313,7 +313,7 @@ export default function LearnCoursePage() {
         );
       }
     } catch (err) {
-      setError(err instanceof ApiError ? err.detail : "Quiz submission failed.");
+      setError(err instanceof ApiError ? t(err.detail) : t("Quiz submission failed."));
     } finally {
       setSubmittingQuiz(false);
     }
@@ -334,7 +334,7 @@ export default function LearnCoursePage() {
       setQaTree((prev) => [...prev, created]);
       setQuestionText("");
     } catch (err) {
-      setQaError(err instanceof ApiError ? err.detail : "Could not post your question.");
+      setQaError(err instanceof ApiError ? t(err.detail) : t("Could not post your question."));
     }
   };
 
@@ -358,7 +358,7 @@ export default function LearnCoursePage() {
       );
       setReplyTexts((prev) => ({ ...prev, [parentId]: "" }));
     } catch (err) {
-      setQaError(err instanceof ApiError ? err.detail : "Could not post your reply.");
+      setQaError(err instanceof ApiError ? t(err.detail) : t("Could not post your reply."));
     }
   };
 
@@ -372,10 +372,10 @@ export default function LearnCoursePage() {
         method: "POST",
         body: JSON.stringify({ rating: reviewRating, comment: reviewComment }),
       });
-      setReviewSaved("Your review was saved and published!");
+      setReviewSaved(t("Your review was saved and published!"));
     } catch (err) {
       setReviewError(
-        err instanceof ApiError ? err.detail : "Could not submit your review."
+        err instanceof ApiError ? t(err.detail) : t("Could not submit your review.")
       );
     }
   };
@@ -383,9 +383,9 @@ export default function LearnCoursePage() {
   if (!user) {
     return (
       <div className="udemy-container py-20 text-center">
-        <h1 className="text-2xl font-bold">Please sign in to access the classroom</h1>
+        <h1 className="text-2xl font-bold">{t("Please sign in to access the classroom")}</h1>
         <Link href="/login" className="mt-4 inline-block">
-          <Button>Log in</Button>
+          <Button>{t("Log in")}</Button>
         </Link>
       </div>
     );
@@ -394,7 +394,7 @@ export default function LearnCoursePage() {
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-night text-white">
-        Loading classroom...
+        {t("Loading classroom...")}
       </div>
     );
   }
@@ -402,12 +402,12 @@ export default function LearnCoursePage() {
   if (error || !data) {
     return (
       <div className="udemy-container py-20 text-center">
-        <h1 className="text-2xl font-bold text-danger">Access Denied</h1>
+        <h1 className="text-2xl font-bold text-danger">{t("Access Denied")}</h1>
         <p className="mt-2 text-sm text-muted">
-          {error ?? "Enrollment not found."}
+          {error ?? t("Enrollment not found.")}
         </p>
         <Link href="/my-learning" className="mt-5 inline-block">
-          <Button variant="outline">Back to My Learning</Button>
+          <Button variant="outline">{t("Back to My Learning")}</Button>
         </Link>
       </div>
     );
@@ -425,11 +425,11 @@ export default function LearnCoursePage() {
         <div className="flex min-w-0 items-center gap-2 sm:gap-4">
           <Link
             href="/my-learning"
-            aria-label="Back to My Learning"
+            aria-label={t("Back to My Learning")}
             className="flex shrink-0 items-center gap-1 text-xs font-bold text-neutral-300 hover:text-white"
           >
             <ChevronLeft className="h-5 w-5 sm:h-4 sm:w-4" />
-            <span className="hidden sm:inline">My Learning</span>
+            <span className="hidden sm:inline">{t("My Learning")}</span>
           </Link>
           <span className="hidden h-4 w-px bg-night-line sm:inline-block" />
           <h1 className="truncate text-sm font-bold sm:max-w-lg">
@@ -461,7 +461,7 @@ export default function LearnCoursePage() {
               />
             </svg>
             <span>
-              {pct}%<span className="hidden sm:inline"> complete</span>
+              {pct}%<span className="hidden sm:inline">{" "}{t("complete")}</span>
             </span>
           </div>
 
@@ -469,7 +469,7 @@ export default function LearnCoursePage() {
             <Link href={`/certificates/${data.certificate.verification_code}`}>
               <Button size="sm" variant="default">
                 <Award className="h-3.5 w-3.5 sm:mr-1.5" />
-                <span className="sr-only sm:not-sr-only">Certificate</span>
+                <span className="sr-only sm:not-sr-only">{t("Certificate")}</span>
               </Button>
             </Link>
           ) : null}
@@ -484,12 +484,12 @@ export default function LearnCoursePage() {
             {drawerOpen ? (
               <>
                 <PanelRightClose className="h-4 w-4" />
-                <span className="sr-only sm:not-sr-only">Hide curriculum</span>
+                <span className="sr-only sm:not-sr-only">{t("Hide curriculum")}</span>
               </>
             ) : (
               <>
                 <PanelRightOpen className="h-4 w-4" />
-                <span className="sr-only sm:not-sr-only">Course content</span>
+                <span className="sr-only sm:not-sr-only">{t("Course content")}</span>
               </>
             )}
           </button>
@@ -525,12 +525,12 @@ export default function LearnCoursePage() {
                 <div className="border-b border-line bg-surface p-8">
                   <div className="mx-auto max-w-3xl rounded-2xl border border-line bg-card p-6">
                     <Badge variant="purple" className="mb-3">
-                      Article &amp; Lab Guide
+                      {t("Article & Lab Guide")}
                     </Badge>
                     <h2 className="text-2xl font-bold">{activeLecture.title}</h2>
                     <div className="mt-4">
                       <FormattedArticle
-                        content={activeLecture.article_content ?? "No article body provided."}
+                        content={activeLecture.article_content ?? t("No article body provided.")}
                       />
                     </div>
                   </div>
@@ -540,17 +540,17 @@ export default function LearnCoursePage() {
                   <div className="mx-auto flex max-w-3xl items-center justify-between">
                     <div>
                       <Badge variant="bestseller" className="mb-2">
-                        Interactive Quiz
+                        {t("Interactive Quiz")}
                       </Badge>
                       <h2 className="text-2xl font-bold">{activeLecture.title}</h2>
                     </div>
                     {activeLecture.quiz ? (
                       <Button onClick={() => setBottomTab("quiz")}>
-                        Open Quiz Runner <ChevronRight className="ml-1 h-4 w-4" />
+                        {t("Open Quiz Runner")}{" "}<ChevronRight className="ml-1 h-4 w-4" />
                       </Button>
                     ) : (
                       <span className="text-xs text-neutral-300">
-                        Quiz questions have not been added by the instructor yet.
+                        {t("Quiz questions have not been added by the instructor yet.")}
                       </span>
                     )}
                   </div>
@@ -566,13 +566,12 @@ export default function LearnCoursePage() {
                       checked={autoComplete}
                       onChange={(e) => setAutoComplete(e.target.checked)}
                     />
-                    Auto-complete on video end
+                    {t("Auto-complete on video end")}
                   </label>
                 </div>
                 {activeLecture.quiz && !activeLecture.is_completed ? (
                   <span className="font-bold text-muted">
-                    Score {activeLecture.quiz.passing_score}% or more on the quiz to complete this
-                    lecture
+                    {t("Score {0}% or more on the quiz to complete this lecture", activeLecture.quiz.passing_score)}
                   </span>
                 ) : (
                   <Button
@@ -587,7 +586,7 @@ export default function LearnCoursePage() {
                     }
                   >
                     <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" />
-                    {activeLecture.is_completed ? "Completed" : "Mark as complete"}
+                    {activeLecture.is_completed ? t("Completed") : t("Mark as complete")}
                   </Button>
                 )}
               </div>
@@ -598,13 +597,13 @@ export default function LearnCoursePage() {
                   active={bottomTab}
                   onChange={setBottomTab}
                   tabs={[
-                    { key: "overview", label: "Overview" },
-                    { key: "resources", label: "Resources & PDF" },
-                    { key: "qa", label: `Q&A (${qaTree.length})` },
+                    { key: "overview", label: t("Overview") },
+                    { key: "resources", label: t("Resources & PDF") },
+                    { key: "qa", label: t("Q&A ({0})", qaTree.length) },
                     ...(activeLecture.quiz
-                      ? [{ key: "quiz", label: "Quiz" }]
+                      ? [{ key: "quiz", label: t("Quiz") }]
                       : []),
-                    { key: "review", label: "Leave a Review" },
+                    { key: "review", label: t("Leave a Review") },
                   ]}
                 />
 
@@ -614,7 +613,7 @@ export default function LearnCoursePage() {
                       <div>
                         <h3 className="text-lg font-bold">{activeLecture.title}</h3>
                         <p className="mt-1 text-sm text-muted">
-                          Course: {data.course_title} • Progress: {Math.round(data.progress_pct)}%
+                          {t("Course: {0} • Progress: {1}%", data.course_title, Math.round(data.progress_pct))}
                         </p>
                       </div>
 
@@ -637,7 +636,7 @@ export default function LearnCoursePage() {
                             rel="noreferrer"
                           >
                             <Button size="sm" variant="outline">
-                              <Download className="mr-1.5 h-3.5 w-3.5" /> Download PDF
+                              <Download className="mr-1.5 h-3.5 w-3.5" />{" "}{t("Download PDF")}
                             </Button>
                           </a>
                         </div>
@@ -645,7 +644,7 @@ export default function LearnCoursePage() {
 
                       {data.certificate ? (
                         <div className="rounded-xl border border-success/40 bg-success-soft p-4 text-sm text-success">
-                          Course completed! Certificate code:{" "}
+                          {t("Course completed! Certificate code:")}{" "}
                           <Link
                             href={`/certificates/${data.certificate.verification_code}`}
                             className="font-mono font-bold underline"
@@ -665,7 +664,7 @@ export default function LearnCoursePage() {
                             <div className="flex flex-wrap items-center justify-between gap-4">
                               <div>
                                 <Badge variant="purple" className="mb-2">
-                                  Downloadable Study Guide
+                                  {t("Downloadable Study Guide")}
                                 </Badge>
                                 <h4 className="text-base font-bold">
                                   {COURSE_RESOURCES[data.course_slug].pdfTitle}
@@ -680,7 +679,7 @@ export default function LearnCoursePage() {
                                 rel="noreferrer"
                               >
                                 <Button>
-                                  <Download className="mr-2 h-4 w-4" /> Download Course PDF
+                                  <Download className="mr-2 h-4 w-4" />{" "}{t("Download Course PDF")}
                                 </Button>
                               </a>
                             </div>
@@ -688,7 +687,7 @@ export default function LearnCoursePage() {
 
                           <div className="rounded-2xl border border-line bg-surface p-5">
                             <h4 className="text-sm font-bold text-ink">
-                              Official Companion Documentation &amp; Repos
+                              {t("Official Companion Documentation & Repos")}
                             </h4>
                             <ul className="mt-3 space-y-2 text-sm">
                               {COURSE_RESOURCES[data.course_slug].externalLinks.map((lnk) => (
@@ -709,7 +708,7 @@ export default function LearnCoursePage() {
                         </>
                       ) : (
                         <p className="text-sm text-muted">
-                          Check the lecture articles and Q&amp;A tab for supplementary notes and code snippets.
+                          {t("Check the lecture articles and Q&A tab for supplementary notes and code snippets.")}
                         </p>
                       )}
                     </div>
@@ -726,15 +725,15 @@ export default function LearnCoursePage() {
                         <Input
                           value={questionText}
                           onChange={(e) => setQuestionText(e.target.value)}
-                          placeholder="Ask a question about this lecture..."
+                          placeholder={t("Ask a question about this lecture...")}
                         />
-                        <Button type="submit">Ask</Button>
+                        <Button type="submit">{t("Ask")}</Button>
                       </form>
 
                       <div className="space-y-4">
                         {qaTree.length === 0 ? (
                           <p className="text-sm text-muted">
-                            No questions yet. Start the discussion!
+                            {t("No questions yet. Start the discussion!")}
                           </p>
                         ) : (
                           qaTree.map((q) => (
@@ -747,7 +746,7 @@ export default function LearnCoursePage() {
                                   {q.user_name}
                                 </span>
                                 <span>
-                                  {new Date(q.created_at).toLocaleDateString()}
+                                  {new Date(q.created_at).toLocaleDateString(locale)}
                                 </span>
                               </div>
                               <p className="mt-2 text-sm">{q.body}</p>
@@ -772,7 +771,7 @@ export default function LearnCoursePage() {
                                       [q.id]: e.target.value,
                                     }))
                                   }
-                                  placeholder="Write a reply..."
+                                  placeholder={t("Write a reply...")}
                                   className="h-9 text-xs"
                                 />
                                 <Button
@@ -781,7 +780,7 @@ export default function LearnCoursePage() {
                                   variant="outline"
                                   onClick={() => void handleReply(q.id)}
                                 >
-                                  <MessageSquare className="mr-1 h-3.5 w-3.5" /> Reply
+                                  <MessageSquare className="mr-1 h-3.5 w-3.5" />{" "}{t("Reply")}
                                 </Button>
                               </div>
                             </div>
@@ -795,12 +794,11 @@ export default function LearnCoursePage() {
                     <form onSubmit={handleQuizSubmit} className="space-y-6">
                       <div className="flex items-center justify-between rounded-xl border border-line bg-surface p-4">
                         <span className="text-sm font-bold">
-                          Passing score: {activeLecture.quiz.passing_score}%
+                          {t("Passing score: {0}%", activeLecture.quiz.passing_score)}
                         </span>
                         {quizResult ? (
                           <Badge variant={quizResult.passed ? "success" : "warning"}>
-                            Score: {quizResult.score}% (
-                            {quizResult.passed ? "PASSED" : "TRY AGAIN"})
+                            {t("Score: {0}% ({1})", quizResult.score, quizResult.passed ? "PASSED" : t("TRY AGAIN"))}
                           </Badge>
                         ) : null}
                       </div>
@@ -838,7 +836,7 @@ export default function LearnCoursePage() {
                       ))}
 
                       <Button type="submit" disabled={submittingQuiz}>
-                        {submittingQuiz ? "Grading..." : "Submit Quiz"}
+                        {submittingQuiz ? t("Grading...") : t("Submit Quiz")}
                       </Button>
                     </form>
                   ) : null}
@@ -847,7 +845,7 @@ export default function LearnCoursePage() {
                     <form onSubmit={handleSubmitReview} className="max-w-lg space-y-4">
                       <div>
                         <label className="mb-1.5 block text-sm font-semibold">
-                          Rating (1–5 Stars)
+                          {t("Rating (1–5 Stars)")}
                         </label>
                         <div className="flex gap-2">
                           {[1, 2, 3, 4, 5].map((num) => (
@@ -871,18 +869,18 @@ export default function LearnCoursePage() {
 
                       <div>
                         <label className="mb-1.5 block text-sm font-semibold">
-                          Review Comment
+                          {t("Review Comment")}
                         </label>
                         <textarea
                           rows={4}
                           value={reviewComment}
                           onChange={(e) => setReviewComment(e.target.value)}
-                          placeholder="Share your experience with this course..."
+                          placeholder={t("Share your experience with this course...")}
                           className="w-full rounded-xl border border-field bg-card p-3 text-sm text-ink placeholder:text-muted focus:border-brand-ink"
                         />
                       </div>
 
-                      <Button type="submit">Submit Review</Button>
+                      <Button type="submit">{t("Submit Review")}</Button>
                       {reviewSaved ? (
                         <p className="text-sm font-bold text-success">
                           {reviewSaved}
@@ -905,7 +903,7 @@ export default function LearnCoursePage() {
         {drawerOpen ? (
           <aside className="w-full border-t border-line bg-surface lg:w-96 lg:border-l lg:border-t-0">
             <div className="border-b border-line bg-card px-4 py-3 font-bold">
-              Course content
+              {t("Course content")}
             </div>
             <div className="max-h-[calc(100vh-7rem)] overflow-y-auto">
               {data.sections.map((sec) => (
@@ -928,9 +926,7 @@ export default function LearnCoursePage() {
                             checked={lec.is_completed}
                             disabled={Boolean(lec.quiz) && !lec.is_completed}
                             title={
-                              lec.quiz && !lec.is_completed
-                                ? "Pass the quiz to complete this lecture"
-                                : undefined
+                              lec.quiz && !lec.is_completed ? t("Pass the quiz to complete this lecture") : undefined
                             }
                             onChange={(e) =>
                               void saveProgress(

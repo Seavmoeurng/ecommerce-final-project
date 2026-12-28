@@ -4,6 +4,7 @@ import React, { useSyncExternalStore } from "react";
 import { Moon, Sun } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { THEME_STORAGE_KEY } from "@/lib/theme";
+import { useI18n } from "@/contexts/LanguageContext";
 
 const isDark = () => document.documentElement.classList.contains("dark");
 
@@ -40,8 +41,9 @@ export function ThemeToggle({
   className?: string;
   showLabel?: boolean;
 }) {
+  const { t } = useI18n();
   const dark = useSyncExternalStore(subscribe, isDark, () => false);
-  const label = dark ? "Switch to light mode" : "Switch to dark mode";
+  const label = dark ? t("Switch to light mode") : t("Switch to dark mode");
 
   const toggle = () => {
     document.documentElement.classList.toggle("dark", !dark);
@@ -64,7 +66,7 @@ export function ThemeToggle({
       )}
     >
       {dark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
-      {showLabel ? <span>{dark ? "Light mode" : "Dark mode"}</span> : null}
+      {showLabel ? <span>{dark ? t("Light mode") : t("Dark mode")}</span> : null}
     </button>
   );
 }

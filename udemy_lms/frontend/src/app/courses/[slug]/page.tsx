@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { CourseThumbnail } from "@/components/CourseThumbnail";
 import { HlsPlayer } from "@/components/HlsPlayer";
+import { RecommendationShelf } from "@/components/RecommendationShelf";
 import { AccordionItem } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,8 +27,10 @@ import { useCart } from "@/contexts/CartContext";
 import { apiRequest } from "@/lib/api";
 import type { CourseDetail, Lecture, PaginatedReviews } from "@/lib/types";
 import { formatDuration, formatPrice, levelLabel } from "@/lib/utils";
+import { useI18n } from "@/contexts/LanguageContext";
 
 export default function CourseDetailPage() {
+  const { t } = useI18n();
   const params = useParams<{ slug: string }>();
   const slug = params?.slug ?? "";
   const router = useRouter();
@@ -106,7 +109,7 @@ export default function CourseDetailPage() {
   if (loading) {
     return (
       <div className="udemy-container py-16 text-sm text-muted">
-        Loading course details...
+        {t("Loading course details...")}
       </div>
     );
   }
@@ -114,9 +117,9 @@ export default function CourseDetailPage() {
   if (!course) {
     return (
       <div className="udemy-container py-20 text-center">
-        <h1 className="text-2xl font-bold">Course not found</h1>
+        <h1 className="text-2xl font-bold">{t("Course not found")}</h1>
         <Link href="/courses" className="mt-4 inline-block">
-          <Button variant="outline">Back to catalog</Button>
+          <Button variant="outline">{t("Back to catalog")}</Button>
         </Link>
       </div>
     );
@@ -129,9 +132,9 @@ export default function CourseDetailPage() {
     setCartMsg(null);
     try {
       await addToCart(course.id);
-      setCartMsg("Added to cart!");
+      setCartMsg(t("Added to cart!"));
     } catch (err) {
-      setCartMsg((err as Error).message);
+      setCartMsg(t((err as Error).message));
     } finally {
       setBusyCart(false);
     }
@@ -146,7 +149,7 @@ export default function CourseDetailPage() {
       }
       router.push(user ? "/checkout" : "/login");
     } catch (err) {
-      setCartMsg((err as Error).message);
+      setCartMsg(t((err as Error).message));
     } finally {
       setBusyCart(false);
     }
@@ -160,14 +163,14 @@ export default function CourseDetailPage() {
           <div className="lg:col-span-8">
             <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-night-accent">
               <Link href="/courses" className="hover:underline">
-                Courses
+                {t("Courses")}
               </Link>
               <span>›</span>
               <Link
                 href={`/courses?category=${course.category.slug}`}
                 className="hover:underline"
               >
-                {course.category.name}
+                {t(course.category.name)}
               </Link>
             </div>
 
@@ -179,25 +182,25 @@ export default function CourseDetailPage() {
             </p>
 
             <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
-              <Badge variant="bestseller">Bestseller</Badge>
+              <Badge variant="bestseller">{t("Bestseller")}</Badge>
               <span className="flex items-center gap-1 font-bold text-amber-300">
                 {course.avg_rating.toFixed(1)}
                 <Star className="h-4 w-4 fill-amber-300" />
               </span>
               <span className="text-neutral-300">
-                ({course.total_students.toLocaleString()} students)
+                {t("({0} students)", course.total_students.toLocaleString())}
               </span>
             </div>
 
             <div className="mt-4 flex flex-wrap items-center gap-5 text-xs text-neutral-300">
               <span>
-                Created by{" "}
+                {t("Created by")}{" "}
                 <strong className="text-white">{course.instructor.full_name}</strong>
               </span>
               <span className="flex items-center gap-1">
                 <Globe className="h-3.5 w-3.5" /> {course.language}
               </span>
-              <span>Level: {levelLabel(course.level)}</span>
+              <span>{t("Level: {0}", t(levelLabel(course.level)))}</span>
             </div>
           </div>
 
@@ -217,7 +220,7 @@ export default function CourseDetailPage() {
                 {enrolled ? (
                   <Link href={`/learn/${course.id}`} className="mt-4 block">
                     <Button size="lg" className="w-full">
-                      Go to course player
+                      {t("Go to course player")}
                     </Button>
                   </Link>
                 ) : (
@@ -228,7 +231,7 @@ export default function CourseDetailPage() {
                       disabled={busyCart || inCart}
                       onClick={() => void handleAddToCart()}
                     >
-                      {inCart ? "In Cart" : busyCart ? "Adding..." : "Add to cart"}
+                      {inCart ? t("In Cart") : busyCart ? t("Adding...") : t("Add to cart")}
                     </Button>
                     <Button
                       size="lg"
@@ -237,7 +240,7 @@ export default function CourseDetailPage() {
                       disabled={busyCart}
                       onClick={() => void handleBuyNow()}
                     >
-                      Buy now
+                      {t("Buy now")}
                     </Button>
                   </div>
                 )}
@@ -250,26 +253,26 @@ export default function CourseDetailPage() {
 
                 <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-muted">
                   <ShieldCheck className="h-4 w-4" />
-                  30-Day Money-Back Guarantee
+                  {t("30-Day Money-Back Guarantee")}
                 </p>
 
                 <div className="mt-5 space-y-2 border-t border-line pt-4 text-xs text-ink">
-                  <p className="font-bold">This course includes:</p>
+                  <p className="font-bold">{t("This course includes:")}</p>
                   <p className="flex items-center gap-2">
                     <Clock className="h-4 w-4 text-muted" />
-                    {formatDuration(course.total_duration_sec)} on-demand content
+                    {t("{0} on-demand content", formatDuration(course.total_duration_sec))}
                   </p>
                   <p className="flex items-center gap-2">
                     <PlayCircle className="h-4 w-4 text-muted" />
-                    {course.total_lectures} lectures across {course.sections.length} sections
+                    {t("{0} lectures across {1} sections", course.total_lectures, course.sections.length)}
                   </p>
                   <p className="flex items-center gap-2">
                     <FileText className="h-4 w-4 text-muted" />
-                    Downloadable PDF Study Guide &amp; Lab Notes
+                    {t("Downloadable PDF Study Guide & Lab Notes")}
                   </p>
                   <p className="flex items-center gap-2">
                     <Award className="h-4 w-4 text-muted" />
-                    Verified PDF Certificate of Completion
+                    {t("Verified PDF Certificate of Completion")}
                   </p>
                 </div>
               </div>
@@ -283,7 +286,7 @@ export default function CourseDetailPage() {
         <div className="space-y-10 lg:col-span-8">
           {/* Description */}
           <div className="rounded-2xl border border-line bg-card p-6">
-            <h2 className="text-xl font-bold">Course Description</h2>
+            <h2 className="text-xl font-bold">{t("Course Description")}</h2>
             <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-ink">
               {course.description || course.subtitle}
             </p>
@@ -292,10 +295,9 @@ export default function CourseDetailPage() {
           {/* Curriculum Accordion */}
           <div>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-xl font-bold">Course content</h2>
+              <h2 className="text-xl font-bold">{t("Course content")}</h2>
               <span className="text-xs text-muted">
-                {course.sections.length} sections • {course.total_lectures} lectures •{" "}
-                {formatDuration(course.total_duration_sec)}
+                {t("{0} sections • {1} lectures • {2}", course.sections.length, course.total_lectures, formatDuration(course.total_duration_sec))}
               </span>
             </div>
 
@@ -304,7 +306,7 @@ export default function CourseDetailPage() {
                 <AccordionItem
                   key={sec.id}
                   title={sec.title}
-                  subtitle={`${sec.lectures.length} lectures`}
+                  subtitle={t("{0} lectures", sec.lectures.length)}
                   defaultOpen={idx === 0}
                 >
                   <ul className="divide-y divide-line">
@@ -331,7 +333,7 @@ export default function CourseDetailPage() {
                               onClick={() => setPreviewLecture(lec)}
                               className="font-bold text-brand-ink underline"
                             >
-                              Preview
+                              {t("Preview")}
                             </button>
                           ) : (
                             <Lock className="h-3.5 w-3.5 text-muted" />
@@ -350,7 +352,7 @@ export default function CourseDetailPage() {
 
           {/* Instructor Bio */}
           <div className="rounded-2xl border border-line bg-surface p-6">
-            <h2 className="text-xl font-bold">Instructor</h2>
+            <h2 className="text-xl font-bold">{t("Instructor")}</h2>
             <div className="mt-4 flex items-start gap-4">
               <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-night text-xl font-extrabold text-white">
                 {course.instructor.full_name.slice(0, 1).toUpperCase()}
@@ -366,7 +368,7 @@ export default function CourseDetailPage() {
                 ) : null}
                 <p className="mt-2 flex items-center gap-2 text-xs text-ink">
                   <CheckCircle2 className="h-4 w-4 text-success" />
-                  Verified Platform Instructor
+                  {t("Verified Platform Instructor")}
                 </p>
               </div>
             </div>
@@ -374,7 +376,7 @@ export default function CourseDetailPage() {
 
           {/* 1-5 Star Review Histogram & Student Reviews */}
           <div>
-            <h2 className="text-xl font-bold">Student feedback</h2>
+            <h2 className="text-xl font-bold">{t("Student feedback")}</h2>
             <div className="mt-4 grid gap-6 rounded-2xl border border-line bg-card p-6 sm:grid-cols-12">
               <div className="flex flex-col items-center justify-center sm:col-span-4">
                 <span className="text-5xl font-extrabold text-rating">
@@ -386,7 +388,7 @@ export default function CourseDetailPage() {
                   ))}
                 </div>
                 <span className="mt-1 text-xs font-bold text-rating">
-                  {reviews?.total_reviews ?? 0} verified reviews
+                  {t("{0} verified reviews", reviews?.total_reviews ?? 0)}
                 </span>
               </div>
 
@@ -399,7 +401,7 @@ export default function CourseDetailPage() {
                       : 0;
                   return (
                     <div key={star} className="flex items-center gap-3 text-xs">
-                      <span className="w-10 font-bold">{star} star</span>
+                      <span className="w-10 font-bold">{t("{0} star", star)}</span>
                       <div className="h-2.5 flex-1 bg-line">
                         <div
                           className="h-full bg-muted"
@@ -439,6 +441,12 @@ export default function CourseDetailPage() {
         </div>
       </section>
 
+      <RecommendationShelf
+        title={t("You may also like")}
+        courseId={course.id}
+        className="udemy-container mt-4 pb-10"
+      />
+
       {/* Free Preview Modal */}
       <Dialog
         open={previewLecture !== null}
@@ -446,13 +454,13 @@ export default function CourseDetailPage() {
           setPreviewLecture(null);
           setPreviewStreamUrl(null);
         }}
-        title={previewLecture ? `Course Preview: ${previewLecture.title}` : "Preview"}
+        title={previewLecture ? t("Course Preview: {0}", previewLecture.title) : t("Preview")}
       >
         {previewLecture ? (
           previewLecture.content_type === "VID" ? (
             previewLoading ? (
               <div className="flex aspect-video w-full items-center justify-center bg-night text-sm text-neutral-300">
-                Loading signed HLS stream...
+                {t("Loading signed HLS stream...")}
               </div>
             ) : (
               <HlsPlayer
@@ -463,7 +471,7 @@ export default function CourseDetailPage() {
             )
           ) : (
             <div className="whitespace-pre-line bg-surface p-4 text-sm rounded-xl">
-              {previewLecture.article_content ?? "Free preview article content."}
+              {previewLecture.article_content ?? t("Free preview article content.")}
             </div>
           )
         ) : null}

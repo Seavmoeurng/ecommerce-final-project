@@ -5,6 +5,7 @@ import Hls from "hls.js";
 import { ExternalLink, Maximize2, Minimize2, PlayCircle, Youtube } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { YouTubePlayer } from "@/components/YouTubePlayer";
+import { useI18n } from "@/contexts/LanguageContext";
 
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
@@ -87,6 +88,7 @@ export function HlsPlayer({
   onHeartbeat?: (watchedSeconds: number) => void;
   onEnded?: () => void;
 }) {
+  const { t } = useI18n();
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const heartbeatRef = useRef(onHeartbeat);
   const endedRef = useRef(onEnded);
@@ -128,7 +130,7 @@ export function HlsPlayer({
         hls.on(Hls.Events.ERROR, (_evt, data) => {
           if (data.fatal) {
             setStreamError(
-              "This video could not be loaded. Refresh the page to get a new stream link and try again."
+              t("This video could not be loaded. Refresh the page to get a new stream link and try again.")
             );
           }
         });
@@ -180,7 +182,7 @@ export function HlsPlayer({
             <PlayCircle className="h-14 w-14 text-night-accent" />
             <h3 className="text-lg font-bold">{title}</h3>
             <p className="max-w-lg text-sm text-neutral-300">
-              {streamError ?? "Video stream URL is not available yet for this lecture."}
+              {streamError ?? t("Video stream URL is not available yet for this lecture.")}
             </p>
             {src ? (
               <code className="max-w-full truncate rounded-lg bg-black/50 px-3 py-1 font-mono text-xs text-neutral-400">
@@ -196,7 +198,7 @@ export function HlsPlayer({
             onEnded={() => endedRef.current?.()}
             onError={() =>
               setStreamError(
-                "Unable to load video stream. Upload an MP4 in Instructor Studio or verify MinIO."
+                t("Unable to load video stream. Upload an MP4 in Instructor Studio or verify MinIO.")
               )
             }
             className="aspect-video w-full bg-black"
@@ -208,7 +210,7 @@ export function HlsPlayer({
             <div className="flex flex-wrap items-center gap-3">
               <span className="inline-flex items-center gap-1.5 font-bold text-neutral-200">
                 <Youtube className="h-4 w-4 text-red-500" />
-                YouTube HD Video Lecture
+                {t("YouTube HD Video Lecture")}
               </span>
               <a
                 href={youtube.watchUrl}
@@ -216,12 +218,12 @@ export function HlsPlayer({
                 rel="noreferrer"
                 className="inline-flex items-center gap-1 text-night-accent hover:underline"
               >
-                Watch on YouTube <ExternalLink className="h-3 w-3" />
+                {t("Watch on YouTube")}{" "}<ExternalLink className="h-3 w-3" />
               </a>
             </div>
           ) : (
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-neutral-400">Playback Speed:</span>
+              <span className="text-neutral-400">{t("Playback Speed:")}</span>
               {SPEEDS.map((s) => (
                 <button
                   key={s}
@@ -249,11 +251,11 @@ export function HlsPlayer({
             >
               {theaterMode ? (
                 <>
-                  <Minimize2 className="mr-1.5 h-3.5 w-3.5" /> Default View
+                  <Minimize2 className="mr-1.5 h-3.5 w-3.5" />{" "}{t("Default View")}
                 </>
               ) : (
                 <>
-                  <Maximize2 className="mr-1.5 h-3.5 w-3.5" /> Theater Mode
+                  <Maximize2 className="mr-1.5 h-3.5 w-3.5" />{" "}{t("Theater Mode")}
                 </>
               )}
             </Button>

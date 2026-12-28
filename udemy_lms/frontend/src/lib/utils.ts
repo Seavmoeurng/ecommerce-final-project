@@ -35,3 +35,55 @@ export function levelLabel(level: string): string {
       return level;
   }
 }
+
+export function orderStatusLabel(status: string): string {
+  switch (status) {
+    case "PEND":
+      return "Waiting for payment";
+    case "PAID":
+      return "Paid";
+    case "REFUND":
+      return "Refunded";
+    default:
+      return status;
+  }
+}
+
+export function courseStatusLabel(status: string): string {
+  switch (status) {
+    case "DRAFT":
+      return "Draft";
+    case "REV":
+      return "In review";
+    case "PUB":
+      return "Published";
+    default:
+      return status;
+  }
+}
+
+export function requestStatusLabel(status: string): string {
+  switch (status) {
+    case "PENDING":
+      return "Pending";
+    case "APPROVED":
+      return "Approved";
+    case "REJECTED":
+      return "Rejected";
+    default:
+      return status;
+  }
+}
+
+export function roleLabel(role: string): string {
+  switch (role) {
+    case "STUDENT":
+      return "Student";
+    case "INSTRUCTOR":
+      return "Instructor";
+    case "ADMIN":
+      return "Admin";
+    default:
+      return role;
+  }
+}

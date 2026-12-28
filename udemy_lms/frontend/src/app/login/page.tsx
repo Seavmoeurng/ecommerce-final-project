@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SocialAuthButtons } from "@/components/SocialAuthButtons";
 import { ToastBanner, type ToastNotice } from "@/components/ui/toast";
+import { useI18n } from "@/contexts/LanguageContext";
 
 const DEMO_ACCOUNTS = [
   {
@@ -32,6 +33,7 @@ const DEMO_ACCOUNTS = [
 ];
 
 export default function LoginPage() {
+  const { t } = useI18n();
   const router = useRouter();
   const { login } = useAuth();
 
@@ -59,7 +61,7 @@ export default function LoginPage() {
       else if (user.role === "INSTRUCTOR") router.push("/instructor");
       else router.push("/my-learning");
     } catch (err) {
-      setError(err instanceof ApiError ? err.detail : "Sign-in failed.");
+      setError(err instanceof ApiError ? t(err.detail) : t("Sign-in failed."));
     } finally {
       setSubmitting(false);
     }
@@ -78,7 +80,7 @@ export default function LoginPage() {
       await login(demoEmail, demoPass);
       router.push(dest);
     } catch (err) {
-      setError(err instanceof ApiError ? err.detail : "Sign-in failed.");
+      setError(err instanceof ApiError ? t(err.detail) : t("Sign-in failed."));
     } finally {
       setSubmitting(false);
     }
@@ -89,10 +91,10 @@ export default function LoginPage() {
       <div className="w-full max-w-[440px] rounded-2xl border border-line bg-card p-8 shadow-sm">
         <div className="mb-6">
           <h1 className="text-2xl font-extrabold tracking-tight text-ink">
-            Log in to continue your learning journey
+            {t("Log in to continue your learning journey")}
           </h1>
           <p className="mt-1.5 text-sm text-muted">
-            Access your courses, instructor studio, or admin console.
+            {t("Access your courses, instructor studio, or admin console.")}
           </p>
         </div>
 
@@ -110,7 +112,7 @@ export default function LoginPage() {
               htmlFor="login-email"
               className="mb-1.5 block text-sm font-semibold text-ink"
             >
-              Email
+              {t("Email")}
             </label>
             <Input
               id="login-email"
@@ -119,7 +121,7 @@ export default function LoginPage() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
+              placeholder={t("you@example.com")}
               className="h-12"
             />
           </div>
@@ -129,7 +131,7 @@ export default function LoginPage() {
               htmlFor="login-password"
               className="mb-1.5 block text-sm font-semibold text-ink"
             >
-              Password
+              {t("Password")}
             </label>
             <Input
               id="login-password"
@@ -138,7 +140,7 @@ export default function LoginPage() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter your password"
+              placeholder={t("Enter your password")}
               className="h-12"
             />
           </div>
@@ -148,13 +150,13 @@ export default function LoginPage() {
             disabled={submitting}
             className="h-12 w-full bg-brand text-sm font-bold text-white hover:bg-brand-hover rounded-xl"
           >
-            {submitting ? "Signing in..." : "Log in"}
+            {submitting ? t("Signing in...") : t("Log in")}
           </Button>
         </form>
 
         <div className="mt-6 border-t border-line pt-5">
           <p className="mb-3 text-sm font-semibold text-muted">
-            One-Click Sandbox Accounts
+            {t("One-Click Sandbox Accounts")}
           </p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             {DEMO_ACCOUNTS.map((acc) => (
@@ -167,19 +169,19 @@ export default function LoginPage() {
                 className="border-line text-ink hover:border-field hover:bg-hover"
                 onClick={() => void quickLogin(acc.email, acc.pass, acc.dest)}
               >
-                {acc.label}
+                {t(acc.label)}
               </Button>
             ))}
           </div>
         </div>
 
         <div className="mt-6 border-t border-line pt-5 text-center text-sm text-ink">
-          Don&apos;t have an account?{" "}
+          {t("Don't have an account?")}{" "}
           <Link
             href="/register"
             className="font-bold text-brand-ink underline underline-offset-2 hover:text-brand-ink"
           >
-            Sign up
+            {t("Sign up")}
           </Link>
         </div>
       </div>

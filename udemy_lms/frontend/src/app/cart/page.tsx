@@ -12,8 +12,10 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useCart } from "@/contexts/CartContext";
 import { ApiError } from "@/lib/api";
 import { formatPrice } from "@/lib/utils";
+import { useI18n } from "@/contexts/LanguageContext";
 
 export default function CartPage() {
+  const { t } = useI18n();
   const router = useRouter();
   const { user } = useAuth();
   const { cart, removeFromCart, applyCoupon } = useCart();
@@ -32,13 +34,11 @@ export default function CartPage() {
     try {
       const res = await applyCoupon(couponInput.trim());
       setCouponMsg(
-        `Applied ${res.code} (${res.discount_pct}% off • ${
-          res.is_instructor_referral ? "97% Instructor Referral" : "37% Organic"
-        } split)`
+        t("Applied {0} ({1}% off • {2} split)", res.code, res.discount_pct, res.is_instructor_referral ? t("97% Instructor Referral") : t("37% Organic"))
       );
       setCouponInput("");
     } catch (err) {
-      setCouponErr(err instanceof ApiError ? err.detail : "Invalid coupon code.");
+      setCouponErr(err instanceof ApiError ? t(err.detail) : t("Invalid coupon code."));
     } finally {
       setApplying(false);
     }
@@ -47,20 +47,20 @@ export default function CartPage() {
   return (
     <div className="udemy-container py-10">
       <h1 className="text-3xl font-extrabold text-ink">
-        Shopping Cart
+        {t("Shopping Cart")}
       </h1>
       <p className="mt-1 text-sm font-bold text-muted">
-        {cart.items.length} {cart.items.length === 1 ? "Course" : "Courses"} in Cart
+        {t("{0} {1} in Cart", cart.items.length, cart.items.length === 1 ? t("Course") : t("Courses"))}
       </p>
 
       {cart.items.length === 0 ? (
         <div className="mt-8 rounded-2xl border border-line bg-surface p-12 text-center">
           <ShoppingBag className="mx-auto h-12 w-12 text-muted" />
           <p className="mt-4 text-base font-bold">
-            Your cart is empty. Keep shopping to find a course!
+            {t("Your cart is empty. Keep shopping to find a course!")}
           </p>
           <Link href="/courses" className="mt-5 inline-block">
-            <Button>Keep shopping</Button>
+            <Button>{t("Keep shopping")}</Button>
           </Link>
         </div>
       ) : (
@@ -85,7 +85,7 @@ export default function CartPage() {
                       <div className="mt-1.5 flex items-center gap-2">
                         <Badge variant="purple">{item.coupon_code}</Badge>
                         <span className="text-xs text-muted">
-                          Instructor Share: {item.instructor_share_pct}%
+                          {t("Instructor Share: {0}%", item.instructor_share_pct)}
                         </span>
                       </div>
                     ) : null}
@@ -95,7 +95,7 @@ export default function CartPage() {
                 <div className="flex items-center justify-between gap-6 sm:justify-end">
                   <div className="text-right">
                     <p className="text-base font-extrabold text-brand-ink">
-                      {user ? formatPrice(item.final_price) : "Sign in for price"}
+                      {user ? formatPrice(item.final_price) : t("Sign in for price")}
                     </p>
                     {item.discount_amount > 0 ? (
                       <p className="text-xs text-muted line-through">
@@ -107,7 +107,7 @@ export default function CartPage() {
                   <button
                     type="button"
                     onClick={() => void removeFromCart(item.course_id)}
-                    aria-label="Remove item"
+                    aria-label={t("Remove item")}
                     className="p-2 text-muted hover:text-danger"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -119,16 +119,16 @@ export default function CartPage() {
 
           <div className="lg:col-span-4">
             <div className="rounded-2xl border border-line bg-card p-6">
-              <p className="text-sm font-bold text-muted">Total:</p>
+              <p className="text-sm font-bold text-muted">{t("Total:")}</p>
               <p className="mt-1 text-3xl font-extrabold text-ink">
                 {formatPrice(cart.total)}
               </p>
 
               {cart.discount_total > 0 ? (
                 <div className="mt-2 space-y-1 text-xs text-muted">
-                  <p>Original price: {formatPrice(cart.subtotal)}</p>
+                  <p>{t("Original price: {0}", formatPrice(cart.subtotal))}</p>
                   <p className="font-bold text-success">
-                    Discount ({cart.coupon_code}): -{formatPrice(cart.discount_total)}
+                    {t("Discount ({0}): -{1}", cart.coupon_code, formatPrice(cart.discount_total))}
                   </p>
                 </div>
               ) : null}
@@ -138,19 +138,19 @@ export default function CartPage() {
                 className="mt-5 w-full"
                 onClick={() => router.push(user ? "/checkout" : "/login")}
               >
-                {user ? "Checkout" : "Log in to Checkout"}
+                {user ? t("Checkout") : t("Log in to Checkout")}
               </Button>
 
               {user?.role === "STUDENT" ? (
                 <div className="mt-6 border-t border-line pt-5">
                   <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-ink">
-                    <Tag className="h-3.5 w-3.5" /> Promotions
+                    <Tag className="h-3.5 w-3.5" />{" "}{t("Promotions")}
                   </p>
                   <form onSubmit={handleApplyCoupon} className="flex gap-2">
                     <Input
                       value={couponInput}
                       onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
-                      placeholder="WELCOME50 or INSTRUCTOR97"
+                      placeholder={t("WELCOME50 or INSTRUCTOR97")}
                       className="h-10 font-mono text-xs uppercase"
                     />
                     <Button
@@ -160,7 +160,7 @@ export default function CartPage() {
                       disabled={applying}
                       className="h-10 px-4"
                     >
-                      Apply
+                      {t("Apply")}
                     </Button>
                   </form>
                   {couponMsg ? (

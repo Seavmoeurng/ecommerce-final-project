@@ -91,6 +91,12 @@ class CourseListItem(BaseModel):
     created_at: datetime
 
 
+class RecommendationItem(BaseModel):
+    course: CourseListItem
+    reason: Literal["PURCHASE", "WISHLIST", "RELATED", "POPULAR"]
+    based_on_title: str | None = None
+
+
 class PaginatedCoursesResponse(BaseModel):
     items: list[CourseListItem]
     total: int

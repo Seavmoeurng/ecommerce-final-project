@@ -6,7 +6,7 @@ from typing import Any
 
 import aio_pika
 from aio_pika import ExchangeType
-from sqlalchemy import update
+from sqlalchemy import func, update
 
 from app.core.config import get_settings
 from app.core.redis_client import invalidate_catalog_cache
@@ -24,6 +24,7 @@ ROUTING_KEYS = [
     "ReviewSubmitted",
     "order.paid",
     "OrderPaid",
+    "order.refunded",
 ]
 
 
@@ -80,6 +81,18 @@ async def process_event_payload(routing_key: str, raw_payload: dict[str, Any]) -
                 await session.commit()
                 await invalidate_catalog_cache()
                 logger.info("Processed OrderPaid for %d course(s)", len(course_ids))
+
+        elif normalized == "orderrefunded":
+            course_ids = [uuid.UUID(str(cid)) for cid in data.get("course_ids") or []]
+            if course_ids:
+                await session.execute(
+                    update(Course)
+                    .where(Course.id.in_(course_ids))
+                    .values(total_students=func.greatest(Course.total_students - 1, 0))
+                )
+                await session.commit()
+                await invalidate_catalog_cache()
+                logger.info("Processed OrderRefunded for %d course(s)", len(course_ids))
 
 
 class CatalogEventConsumer:

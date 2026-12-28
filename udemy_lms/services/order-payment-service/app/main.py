@@ -1,3 +1,4 @@
+import asyncio
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 
@@ -10,7 +11,7 @@ from app.core.events import order_event_publisher
 from app.core.exceptions import ProblemException, register_exception_handlers
 from app.core.redis_client import close_redis, ping_redis
 from app.db.session import engine, get_db
-from app.routers import admin, cart, orders
+from app.routers import admin, cart, khqr, orders, refunds
 
 settings = get_settings()
 
@@ -18,9 +19,14 @@ settings = get_settings()
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     await order_event_publisher.connect()
+    settle_task = (
+        asyncio.create_task(khqr.settle_loop()) if settings.active_khqr_mode == "live" else None
+    )
     try:
         yield
     finally:
+        if settle_task is not None:
+            settle_task.cancel()
         await order_event_publisher.close()
         await close_redis()
         await engine.dispose()
@@ -37,6 +43,8 @@ app = FastAPI(
 register_exception_handlers(app)
 app.include_router(cart.router)
 app.include_router(orders.router)
+app.include_router(khqr.router)
+app.include_router(refunds.router)
 app.include_router(admin.router)
 
 

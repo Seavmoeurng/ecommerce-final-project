@@ -166,6 +166,43 @@ export interface OrderItem {
   instructor_share_pct: number;
 }
 
+export interface RefundSummary {
+  id: string;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  reason: string;
+  admin_note: string | null;
+  created_at: string;
+  reviewed_at: string | null;
+}
+
+export interface AdminRefundItem extends RefundSummary {
+  user_id: string;
+  user_email: string;
+  order: OrderResponse;
+}
+
+export interface KhqrCode {
+  order_id: string;
+  payload: string;
+  md5: string;
+  amount: number;
+  currency: string;
+  merchant_name: string;
+  is_simulated: boolean;
+  expires_at: string;
+}
+
+export interface KhqrCheckResponse {
+  status: "PENDING" | "PAID" | "EXPIRED";
+  order: OrderResponse | null;
+}
+
+export interface Recommendation {
+  course: CourseListItem;
+  reason: "PURCHASE" | "WISHLIST" | "RELATED" | "POPULAR";
+  based_on_title: string | null;
+}
+
 export interface OrderResponse {
   id: string;
   user_id: string;
@@ -174,6 +211,10 @@ export interface OrderResponse {
   payment_provider_id: string | null;
   status: "PEND" | "PAID" | "REFUND";
   created_at: string;
+  paid_at: string | null;
+  refund_deadline: string | null;
+  can_request_refund: boolean;
+  refund: RefundSummary | null;
   items: OrderItem[];
 }
 
@@ -186,6 +227,7 @@ export interface CheckoutResponse {
 export interface PaymentConfig {
   sandbox_enabled: boolean;
   stripe_enabled: boolean;
+  khqr_mode: "off" | "simulated" | "live";
 }
 
 export interface PaymentCompletionResponse {
@@ -199,6 +241,7 @@ export interface AdminDashboard {
   total_items_sold: number;
   instructor_payout_total: number;
   platform_net_revenue: number;
+  total_refunded: number;
   currency: string;
   recent_orders: OrderResponse[];
 }

@@ -9,6 +9,7 @@ import {
   type OAuthConfig,
   type OAuthProvider,
 } from "@/lib/oauth";
+import { useI18n } from "@/contexts/LanguageContext";
 
 interface SocialAuthButtonsProps {
   disabled?: boolean;
@@ -62,6 +63,7 @@ export function SocialAuthButtons({
   disabled = false,
   onMissingConfig,
 }: SocialAuthButtonsProps) {
+  const { t } = useI18n();
   const [config, setConfig] = useState<OAuthConfig | null>(null);
   const [redirectingProvider, setRedirectingProvider] =
     useState<OAuthProvider | null>(null);
@@ -91,8 +93,8 @@ export function SocialAuthButtons({
     if (provider === "google") {
       if (!resolvedConfig.googleClientId) {
         onMissingConfig(
-          "Google sign-in is not configured",
-          "Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in your .env file and restart services to enable Google OAuth. You can continue using email/password below for offline demos."
+          t("Google sign-in is not configured"),
+          t("Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in your .env file and restart services to enable Google OAuth. You can continue using email/password below for offline demos.")
         );
         return;
       }
@@ -109,8 +111,8 @@ export function SocialAuthButtons({
 
     if (!resolvedConfig.facebookAppId) {
       onMissingConfig(
-        "Facebook sign-in is not configured",
-        "Set FACEBOOK_APP_ID and FACEBOOK_APP_SECRET in your .env file and restart services to enable Facebook OAuth. You can continue using email/password below for offline demos."
+        t("Facebook sign-in is not configured"),
+        t("Set FACEBOOK_APP_ID and FACEBOOK_APP_SECRET in your .env file and restart services to enable Facebook OAuth. You can continue using email/password below for offline demos.")
       );
       return;
     }
@@ -137,9 +139,7 @@ export function SocialAuthButtons({
       >
         <GoogleIcon />
         <span>
-          {redirectingProvider === "google"
-            ? "Redirecting to Google..."
-            : "Continue with Google"}
+          {redirectingProvider === "google" ? t("Redirecting to Google...") : t("Continue with Google")}
         </span>
       </button>
 
@@ -151,16 +151,14 @@ export function SocialAuthButtons({
       >
         <FacebookIcon />
         <span>
-          {redirectingProvider === "facebook"
-            ? "Redirecting to Facebook..."
-            : "Continue with Facebook"}
+          {redirectingProvider === "facebook" ? t("Redirecting to Facebook...") : t("Continue with Facebook")}
         </span>
       </button>
 
       <div className="relative flex items-center py-2">
         <div className="flex-grow border-t border-line" />
         <span className="mx-3 shrink-0 text-xs font-semibold lowercase tracking-wide text-muted">
-          or
+          {t("or")}
         </span>
         <div className="flex-grow border-t border-line" />
       </div>

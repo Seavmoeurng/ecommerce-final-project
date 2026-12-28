@@ -5,6 +5,7 @@ import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { QuizManageResponse } from "@/lib/types";
+import { useI18n } from "@/contexts/LanguageContext";
 
 const MIN_OPTION_FIELDS = 4;
 
@@ -89,6 +90,7 @@ export function QuizEditor({
   draft: QuizDraft;
   onChange: (draft: QuizDraft) => void;
 }) {
+  const { t } = useI18n();
   const groupId = React.useId();
   const updateQuestion = (index: number, patch: Partial<QuizDraftQuestion>) =>
     onChange({
@@ -100,10 +102,10 @@ export function QuizEditor({
     <div className="space-y-3 rounded-xl border border-line bg-surface p-4">
       <div className="flex items-center justify-between gap-3">
         <span className="text-sm font-semibold text-ink">
-          Quiz Questions ({draft.questions.length})
+          {t("Quiz Questions ({0})", draft.questions.length)}
         </span>
         <label className="flex items-center gap-2 text-xs font-semibold">
-          Passing %:
+          {t("Passing %:")}
           <input
             type="number"
             min={1}
@@ -121,7 +123,7 @@ export function QuizEditor({
             <Input
               value={q.question}
               onChange={(e) => updateQuestion(qIdx, { question: e.target.value })}
-              placeholder={`Question ${qIdx + 1}`}
+              placeholder={t("Question {0}", qIdx + 1)}
               className="h-9 text-xs"
             />
             {draft.questions.length > 1 ? (
@@ -136,7 +138,7 @@ export function QuizEditor({
                   })
                 }
               >
-                Remove
+                {t("Remove")}
               </Button>
             ) : null}
           </div>
@@ -148,7 +150,7 @@ export function QuizEditor({
                   name={`${groupId}_correct_${qIdx}`}
                   checked={q.correct_index === oIdx}
                   onChange={() => updateQuestion(qIdx, { correct_index: oIdx })}
-                  title="Mark as correct answer"
+                  title={t("Mark as correct answer")}
                 />
                 <Input
                   value={opt}
@@ -157,7 +159,7 @@ export function QuizEditor({
                       options: q.options.map((o, i) => (i === oIdx ? e.target.value : o)),
                     })
                   }
-                  placeholder={`Option ${oIdx + 1}${oIdx < 2 ? " (required)" : ""}`}
+                  placeholder={t("Option {0}{1}", oIdx + 1, oIdx < 2 ? t(" (required)") : "")}
                   className="h-8 text-xs"
                 />
               </div>
@@ -172,7 +174,7 @@ export function QuizEditor({
         variant="outline"
         onClick={() => onChange({ ...draft, questions: [...draft.questions, emptyQuestion()] })}
       >
-        <Plus className="mr-1 h-3.5 w-3.5" /> Add Question
+        <Plus className="mr-1 h-3.5 w-3.5" />{" "}{t("Add Question")}
       </Button>
     </div>
   );

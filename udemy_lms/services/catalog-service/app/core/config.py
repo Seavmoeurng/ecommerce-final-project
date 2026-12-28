@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     jwt_access_secret: str = "dev_jwt_access_secret_change_in_prod_32chars"
     jwt_algorithm: str = "HS256"
     identity_service_url: str = "http://identity-service:8001"
+    learning_service_url: str = "http://learning-engagement-service:8004"
     media_grpc_addr: str = "media-worker-service:8005"
 
     @property

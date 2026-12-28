@@ -10,12 +10,14 @@ import {
   verifyAndConsumeOAuthState,
   type OAuthProvider,
 } from "@/lib/oauth";
+import { useI18n } from "@/contexts/LanguageContext";
 
 function isValidProvider(value: string): value is OAuthProvider {
   return value === "google" || value === "facebook";
 }
 
 function OAuthCallbackHandler() {
+  const { t } = useI18n();
   const params = useParams<{ provider: string }>();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -30,7 +32,7 @@ function OAuthCallbackHandler() {
     hasSubmitted.current = true;
 
     if (!isValidProvider(rawProvider)) {
-      setErrorMessage(`Unsupported OAuth provider "${rawProvider || "unknown"}".`);
+      setErrorMessage(t("Unsupported OAuth provider \"{0}\".", rawProvider || t("unknown")));
       return;
     }
 
@@ -38,22 +40,21 @@ function OAuthCallbackHandler() {
     const providerErrorDesc = searchParams.get("error_description");
     if (providerError) {
       setErrorMessage(
-        providerErrorDesc ||
-          `Sign-in was cancelled or denied by ${rawProvider === "google" ? "Google" : "Facebook"}.`
+        providerErrorDesc || t("Sign-in was cancelled or denied by {0}.", rawProvider === "google" ? t("Google") : t("Facebook"))
       );
       return;
     }
 
     const code = searchParams.get("code");
     if (!code) {
-      setErrorMessage("Missing OAuth authorization code in callback URL.");
+      setErrorMessage(t("Missing OAuth authorization code in callback URL."));
       return;
     }
 
     const state = searchParams.get("state");
     if (!verifyAndConsumeOAuthState(rawProvider, state)) {
       setErrorMessage(
-        "OAuth security state verification failed. Please start sign-in again."
+        t("OAuth security state verification failed. Please start sign-in again.")
       );
       return;
     }
@@ -75,9 +76,7 @@ function OAuthCallbackHandler() {
         }
       } catch (err) {
         setErrorMessage(
-          err instanceof ApiError
-            ? err.detail
-            : "We could not complete your social sign-in. Please try again."
+          err instanceof ApiError ? t(err.detail) : t("We could not complete your social sign-in. Please try again.")
         );
       }
     })();
@@ -88,7 +87,7 @@ function OAuthCallbackHandler() {
       ? "Google"
       : rawProvider === "facebook"
         ? "Facebook"
-        : "Social";
+        : t("Social");
 
   return (
     <div className="udemy-container flex min-h-[75vh] items-center justify-center py-12">
@@ -99,7 +98,7 @@ function OAuthCallbackHandler() {
               <AlertCircle className="h-6 w-6" />
             </div>
             <h1 className="text-xl font-extrabold text-ink">
-              {providerLabel} sign-in failed
+              {t("{0} sign-in failed", providerLabel)}
             </h1>
             <p className="text-sm leading-relaxed text-muted">
               {errorMessage}
@@ -109,7 +108,7 @@ function OAuthCallbackHandler() {
                 href="/login"
                 className="inline-flex h-11 w-full items-center justify-center bg-brand px-4 text-sm font-bold text-white transition-colors hover:bg-brand-hover rounded-xl"
               >
-                Back to Log in
+                {t("Back to Log in")}
               </Link>
             </div>
           </div>
@@ -119,10 +118,10 @@ function OAuthCallbackHandler() {
               <Loader2 className="h-6 w-6 animate-spin" />
             </div>
             <h1 className="text-xl font-extrabold text-ink">
-              Completing {providerLabel} sign-in...
+              {t("Completing {0} sign-in...", providerLabel)}
             </h1>
             <p className="text-sm text-muted">
-              Verifying your account and issuing your session credentials.
+              {t("Verifying your account and issuing your session credentials.")}
             </p>
           </div>
         )}
@@ -132,6 +131,7 @@ function OAuthCallbackHandler() {
 }
 
 export default function OAuthCallbackPage() {
+  const { t } = useI18n();
   return (
     <Suspense
       fallback={
@@ -139,7 +139,7 @@ export default function OAuthCallbackPage() {
           <div className="w-full max-w-[440px] rounded-2xl border border-line bg-card p-8 text-center shadow-sm">
             <Loader2 className="mx-auto h-8 w-8 animate-spin text-brand-ink" />
             <p className="mt-4 text-sm font-semibold text-ink">
-              Completing sign-in...
+              {t("Completing sign-in...")}
             </p>
           </div>
         </div>

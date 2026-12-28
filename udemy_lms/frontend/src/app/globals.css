@@ -74,6 +74,17 @@ body {
   @apply bg-canvas text-ink antialiased;
 }
 
+/* Khmer letters stack above and below the line, so tight Latin spacing would clip or crowd them. */
+:root:lang(km) body {
+  letter-spacing: normal;
+  line-height: 1.75;
+}
+
+:root:lang(km) :is(h1, h2, h3, h4, button, .tracking-tight) {
+  letter-spacing: normal;
+  line-height: 1.6;
+}
+
 input,
 select,
 textarea {

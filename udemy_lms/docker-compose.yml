@@ -248,6 +248,7 @@ services:
       REDIS_URL: redis://:${REDIS_PASSWORD:-redis_secret_pass}@redis:6379/1
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-udemy_mq}:${RABBITMQ_PASSWORD:-udemy_mq_pass}@rabbitmq:5672/
       IDENTITY_SERVICE_URL: http://identity-service:${IDENTITY_SERVICE_PORT:-8001}
+      LEARNING_SERVICE_URL: http://learning-engagement-service:${LEARNING_SERVICE_PORT:-8004}
       MEDIA_GRPC_ADDR: media-worker-service:${MEDIA_GRPC_PORT:-8005}
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-dev_jwt_access_secret_change_in_prod_32chars}
     ports:
@@ -286,6 +287,12 @@ services:
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-sk_test_placeholder_sandbox}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-whsec_placeholder_sandbox}
       PAYMENT_SANDBOX_MODE: ${PAYMENT_SANDBOX_MODE:-true}
+      KHQR_MODE: ${KHQR_MODE:-simulated}
+      BAKONG_ACCOUNT_ID: ${BAKONG_ACCOUNT_ID:-}
+      BAKONG_API_TOKEN: ${BAKONG_API_TOKEN:-}
+      KHQR_MERCHANT_NAME: ${KHQR_MERCHANT_NAME:-Udemy LMS}
+      KHQR_MERCHANT_CITY: ${KHQR_MERCHANT_CITY:-Phnom Penh}
+      REFUND_WINDOW_DAYS: ${REFUND_WINDOW_DAYS:-30}
       PLATFORM_FEE_PERCENT: ${PLATFORM_FEE_PERCENT:-30}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
     ports:

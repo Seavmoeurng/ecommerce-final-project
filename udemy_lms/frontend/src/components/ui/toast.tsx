@@ -2,6 +2,7 @@
 
 import React, { useEffect } from "react";
 import { Info, X } from "lucide-react";
+import { useI18n } from "@/contexts/LanguageContext";
 
 export interface ToastNotice {
   id: number;
@@ -20,6 +21,7 @@ export function ToastBanner({
   onDismiss,
   durationMs = 6000,
 }: ToastBannerProps) {
+  const { t } = useI18n();
   useEffect(() => {
     if (!toast) return;
     const timer = window.setTimeout(onDismiss, durationMs);
@@ -49,7 +51,7 @@ export function ToastBanner({
         <button
           type="button"
           onClick={onDismiss}
-          aria-label="Dismiss notification"
+          aria-label={t("Dismiss notification")}
           className="shrink-0 p-1 text-neutral-300 transition-colors hover:text-white"
         >
           <X className="h-4 w-4" />

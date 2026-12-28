@@ -6,6 +6,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { ApiError, apiRequest } from "@/lib/api";
 import type { CourseDetail, CourseLevel } from "@/lib/types";
+import { useI18n } from "@/contexts/LanguageContext";
 
 /** Mount with a `key` per course: the form is filled in once from `course`. */
 export function EditCourseDialog({
@@ -17,6 +18,7 @@ export function EditCourseDialog({
   onClose: () => void;
   onSaved: (course: CourseDetail) => void;
 }) {
+  const { t } = useI18n();
   const [title, setTitle] = useState(course.title);
   const [subtitle, setSubtitle] = useState(course.subtitle);
   const [description, setDescription] = useState(course.description);
@@ -47,24 +49,24 @@ export function EditCourseDialog({
         })
       );
     } catch (err) {
-      setError(err instanceof ApiError ? err.detail : "Could not save the course.");
+      setError(err instanceof ApiError ? t(err.detail) : t("Could not save the course."));
       setSaving(false);
     }
   };
 
   return (
-    <Dialog open onClose={onClose} title="Edit Course">
+    <Dialog open onClose={onClose} title={t("Edit Course")}>
       <form onSubmit={handleSubmit} className="space-y-4 text-sm">
         <label className="block space-y-1.5">
-          <span className="text-sm font-semibold">Title</span>
+          <span className="text-sm font-semibold">{t("Title")}</span>
           <Input required minLength={3} maxLength={255} value={title} onChange={(e) => setTitle(e.target.value)} />
         </label>
         <label className="block space-y-1.5">
-          <span className="text-sm font-semibold">Subtitle</span>
+          <span className="text-sm font-semibold">{t("Subtitle")}</span>
           <Input maxLength={500} value={subtitle} onChange={(e) => setSubtitle(e.target.value)} />
         </label>
         <label className="block space-y-1.5">
-          <span className="text-sm font-semibold">Description</span>
+          <span className="text-sm font-semibold">{t("Description")}</span>
           <textarea
             rows={5}
             maxLength={20000}
@@ -75,7 +77,7 @@ export function EditCourseDialog({
         </label>
         <div className="grid gap-4 sm:grid-cols-3">
           <label className="block space-y-1.5">
-            <span className="text-sm font-semibold">Price (USD)</span>
+            <span className="text-sm font-semibold">{t("Price (USD)")}</span>
             <Input
               required
               type="number"
@@ -87,34 +89,34 @@ export function EditCourseDialog({
             />
           </label>
           <label className="block space-y-1.5">
-            <span className="text-sm font-semibold">Level</span>
+            <span className="text-sm font-semibold">{t("Level")}</span>
             <select
               value={level}
               onChange={(e) => setLevel(e.target.value as CourseLevel)}
               className="h-11 w-full rounded-xl border border-field bg-card px-2 text-sm"
             >
-              <option value="BEG">Beginner</option>
-              <option value="INT">Intermediate</option>
-              <option value="ADV">Expert</option>
+              <option value="BEG">{t("Beginner")}</option>
+              <option value="INT">{t("Intermediate")}</option>
+              <option value="ADV">{t("Expert")}</option>
             </select>
           </label>
           <label className="block space-y-1.5">
-            <span className="text-sm font-semibold">Language</span>
+            <span className="text-sm font-semibold">{t("Language")}</span>
             <Input required minLength={2} maxLength={64} value={language} onChange={(e) => setLanguage(e.target.value)} />
           </label>
         </div>
         <label className="block space-y-1.5">
-          <span className="text-sm font-semibold">Image URL (optional)</span>
+          <span className="text-sm font-semibold">{t("Image URL (optional)")}</span>
           <Input type="url" maxLength={512} value={thumbnailUrl} onChange={(e) => setThumbnailUrl(e.target.value)} />
         </label>
 
         {error ? <p className="font-semibold text-danger">{error}</p> : null}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={onClose}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button type="submit" disabled={saving}>
-            {saving ? "Saving..." : "Save Course"}
+            {saving ? t("Saving...") : t("Save Course")}
           </Button>
         </div>
       </form>

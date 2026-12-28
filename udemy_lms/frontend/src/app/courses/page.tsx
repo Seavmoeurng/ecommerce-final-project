@@ -8,8 +8,10 @@ import { Button } from "@/components/ui/button";
 import { apiRequest } from "@/lib/api";
 import type { CategoryNode, PaginatedCourses } from "@/lib/types";
 import { levelLabel } from "@/lib/utils";
+import { useI18n } from "@/contexts/LanguageContext";
 
 function CoursesContent() {
+  const { t } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -73,11 +75,11 @@ function CoursesContent() {
 
   const activePills = useMemo(() => {
     const pills: { key: string; label: string }[] = [];
-    if (q) pills.push({ key: "q", label: `Search: "${q}"` });
-    if (category) pills.push({ key: "category", label: `Category: ${category}` });
-    if (level) pills.push({ key: "level", label: `Level: ${levelLabel(level)}` });
-    if (minRating) pills.push({ key: "min_rating", label: `Rating ${minRating}+` });
-    if (maxPrice) pills.push({ key: "max_price", label: `Under $${maxPrice}` });
+    if (q) pills.push({ key: "q", label: t("Search: \"{0}\"", q) });
+    if (category) pills.push({ key: "category", label: t("Category: {0}", category) });
+    if (level) pills.push({ key: "level", label: t("Level: {0}", t(levelLabel(level))) });
+    if (minRating) pills.push({ key: "min_rating", label: t("Rating {0}+", minRating) });
+    if (maxPrice) pills.push({ key: "max_price", label: t("Under ${0}", maxPrice) });
     return pills;
   }, [q, category, level, minRating, maxPrice]);
 
@@ -86,27 +88,27 @@ function CoursesContent() {
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-5">
         <div>
           <h1 className="text-2xl font-extrabold text-ink sm:text-3xl">
-            {q ? `Results for "${q}"` : "Explore All Courses"}
+            {q ? t("Results for \"{0}\"", q) : t("Explore All Courses")}
           </h1>
           <p className="mt-1 text-sm text-muted">
-            {data.total} {data.total === 1 ? "course" : "courses"} found
+            {t("{0} {1} found", data.total, data.total === 1 ? t("course") : t("courses"))}
           </p>
         </div>
 
         <div className="flex items-center gap-3">
           <label className="text-sm font-semibold text-muted">
-            Sort by
+            {t("Sort by")}
           </label>
           <select
             value={sort}
             onChange={(e) => updateFilter({ sort: e.target.value })}
             className="h-11 rounded-xl border border-field bg-card px-3 text-sm font-bold text-ink"
           >
-            <option value="popular">Most Popular</option>
-            <option value="rating">Highest Rated</option>
-            <option value="newest">Newest</option>
-            <option value="price_asc">Price: Low to High</option>
-            <option value="price_desc">Price: High to Low</option>
+            <option value="popular">{t("Most Popular")}</option>
+            <option value="rating">{t("Highest Rated")}</option>
+            <option value="newest">{t("Newest")}</option>
+            <option value="price_asc">{t("Price: Low to High")}</option>
+            <option value="price_desc">{t("Price: High to Low")}</option>
           </select>
         </div>
       </div>
@@ -129,7 +131,7 @@ function CoursesContent() {
             onClick={() => router.push("/courses")}
             className="ml-2 text-xs font-bold text-brand-ink underline"
           >
-            Clear all filters
+            {t("Clear all filters")}
           </button>
         </div>
       ) : null}
@@ -139,17 +141,17 @@ function CoursesContent() {
         <aside className="space-y-6 lg:col-span-3">
           <div className="flex items-center gap-2 border-b border-line pb-3 font-bold">
             <SlidersHorizontal className="h-4 w-4" />
-            <span>Filters</span>
+            <span>{t("Filters")}</span>
           </div>
 
           {/* Rating */}
           <div className="border-b border-line pb-5">
-            <h3 className="mb-3 text-sm font-bold">Ratings</h3>
+            <h3 className="mb-3 text-sm font-bold">{t("Ratings")}</h3>
             <div className="space-y-2 text-sm">
               {[
-                { val: "", label: "Any rating" },
-                { val: "4.5", label: "4.5 & up" },
-                { val: "4.0", label: "4.0 & up" },
+                { val: "", label: t("Any rating") },
+                { val: "4.5", label: t("4.5 & up") },
+                { val: "4.0", label: t("4.0 & up") },
               ].map((opt) => (
                 <label key={opt.label} className="flex cursor-pointer items-center gap-2">
                   <input
@@ -167,13 +169,13 @@ function CoursesContent() {
 
           {/* Level */}
           <div className="border-b border-line pb-5">
-            <h3 className="mb-3 text-sm font-bold">Level</h3>
+            <h3 className="mb-3 text-sm font-bold">{t("Level")}</h3>
             <div className="space-y-2 text-sm">
               {[
-                { val: "", label: "All Levels" },
-                { val: "BEG", label: "Beginner" },
-                { val: "INT", label: "Intermediate" },
-                { val: "ADV", label: "Expert" },
+                { val: "", label: t("All Levels") },
+                { val: "BEG", label: t("Beginner") },
+                { val: "INT", label: t("Intermediate") },
+                { val: "ADV", label: t("Expert") },
               ].map((opt) => (
                 <label key={opt.label} className="flex cursor-pointer items-center gap-2">
                   <input
@@ -190,13 +192,13 @@ function CoursesContent() {
 
           {/* Price */}
           <div className="border-b border-line pb-5">
-            <h3 className="mb-3 text-sm font-bold">Max Price</h3>
+            <h3 className="mb-3 text-sm font-bold">{t("Max Price")}</h3>
             <div className="space-y-2 text-sm">
               {[
-                { val: "", label: "Any price" },
-                { val: "60", label: "Under $60" },
-                { val: "80", label: "Under $80" },
-                { val: "100", label: "Under $100" },
+                { val: "", label: t("Any price") },
+                { val: "60", label: t("Under $60") },
+                { val: "80", label: t("Under $80") },
+                { val: "100", label: t("Under $100") },
               ].map((opt) => (
                 <label key={opt.label} className="flex cursor-pointer items-center gap-2">
                   <input
@@ -213,7 +215,7 @@ function CoursesContent() {
 
           {/* Category */}
           <div>
-            <h3 className="mb-3 text-sm font-bold">Category</h3>
+            <h3 className="mb-3 text-sm font-bold">{t("Category")}</h3>
             <div className="space-y-2 text-sm">
               <button
                 type="button"
@@ -224,7 +226,7 @@ function CoursesContent() {
                     : "text-muted hover:text-ink"
                 }`}
               >
-                All Categories
+                {t("All Categories")}
               </button>
               {categories.map((parent) => (
                 <div key={parent.id} className="space-y-1">
@@ -237,7 +239,7 @@ function CoursesContent() {
                         : "font-semibold text-ink"
                     }`}
                   >
-                    {parent.name}
+                    {t(parent.name)}
                   </button>
                   <div className="ml-3 space-y-1">
                     {parent.children.map((sub) => (
@@ -251,7 +253,7 @@ function CoursesContent() {
                             : "text-muted hover:text-ink"
                         }`}
                       >
-                        {sub.name}
+                        {t(sub.name)}
                       </button>
                     ))}
                   </div>
@@ -275,17 +277,17 @@ function CoursesContent() {
           ) : data.items.length === 0 ? (
             <div className="rounded-2xl border border-line bg-surface p-12 text-center">
               <h3 className="text-lg font-bold text-ink">
-                No matching courses found
+                {t("No matching courses found")}
               </h3>
               <p className="mt-2 text-sm text-muted">
-                Try adjusting your search query or clearing some filters.
+                {t("Try adjusting your search query or clearing some filters.")}
               </p>
               <Button
                 className="mt-5"
                 variant="outline"
                 onClick={() => router.push("/courses")}
               >
-                Reset filters
+                {t("Reset filters")}
               </Button>
             </div>
           ) : (
@@ -304,10 +306,10 @@ function CoursesContent() {
                     disabled={page <= 1}
                     onClick={() => updateFilter({ page: String(page - 1) })}
                   >
-                    Previous
+                    {t("Previous")}
                   </Button>
                   <span className="text-sm font-bold">
-                    Page {data.page} of {data.total_pages}
+                    {t("Page {0} of {1}", data.page, data.total_pages)}
                   </span>
                   <Button
                     variant="outline"
@@ -315,7 +317,7 @@ function CoursesContent() {
                     disabled={page >= data.total_pages}
                     onClick={() => updateFilter({ page: String(page + 1) })}
                   >
-                    Next
+                    {t("Next")}
                   </Button>
                 </div>
               ) : null}
@@ -328,11 +330,12 @@ function CoursesContent() {
 }
 
 export default function CoursesPage() {
+  const { t } = useI18n();
   return (
     <Suspense
       fallback={
         <div className="udemy-container py-12 text-sm text-muted">
-          Loading course catalog...
+          {t("Loading course catalog...")}
         </div>
       }
     >

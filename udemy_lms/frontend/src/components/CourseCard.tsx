@@ -9,6 +9,7 @@ import { useCart } from "@/contexts/CartContext";
 import { useWishlist } from "@/contexts/WishlistContext";
 import type { CourseListItem } from "@/lib/types";
 import { formatPrice } from "@/lib/utils";
+import { useI18n } from "@/contexts/LanguageContext";
 
 function computeOriginalListPrice(price: number): number {
   if (price <= 0) return 49.99;
@@ -21,6 +22,7 @@ export function CourseCard({
   course: CourseListItem;
   showPopover?: boolean;
 }) {
+  const { t } = useI18n();
   const router = useRouter();
   const { addToCart, cart } = useCart();
   const { isWishlisted, toggleWishlist } = useWishlist();
@@ -51,7 +53,7 @@ export function CourseCard({
     try {
       await addToCart(course.id);
     } catch (err) {
-      setErrorMsg((err as Error).message);
+      setErrorMsg(t((err as Error).message));
     } finally {
       setAdding(false);
     }
@@ -72,8 +74,8 @@ export function CourseCard({
           <button
             type="button"
             onClick={handleToggleWishlist}
-            aria-label={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
-            title={wishlisted ? "Saved in wishlist" : "Save to wishlist"}
+            aria-label={wishlisted ? t("Remove from wishlist") : t("Add to wishlist")}
+            title={wishlisted ? t("Saved in wishlist") : t("Save to wishlist")}
             className="absolute right-2.5 top-2.5 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-card text-brand-ink shadow-md transition-transform duration-150 hover:scale-105 hover:bg-brand-soft"
           >
             <Heart
@@ -90,9 +92,7 @@ export function CourseCard({
             {course.title}
           </h3>
           <p className="mt-1.5 truncate text-xs text-muted">
-            {course.category?.name
-              ? `${course.category.name} · ${course.instructor_name ?? "Expert Instructor"}`
-              : (course.instructor_name ?? "Expert Instructor")}
+            {course.category?.name ? `${t(course.category.name)} · ${course.instructor_name ?? t("Expert Instructor")}` : (course.instructor_name ?? t("Expert Instructor"))}
           </p>
         </Link>
 
@@ -101,16 +101,16 @@ export function CourseCard({
           {isTrending ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-danger-soft px-2.5 py-1 text-xs font-bold text-danger">
               <TrendingUp className="h-3.5 w-3.5 stroke-[2.25]" />
-              <span>Trending now</span>
+              <span>{t("Trending now")}</span>
             </span>
           ) : (
             <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2.5 py-1 text-xs font-bold text-success">
               <Award className="h-3.5 w-3.5 stroke-[2.25]" />
-              <span>Bestseller</span>
+              <span>{t("Bestseller")}</span>
             </span>
           )}
           <span className="inline-flex items-center rounded-full border border-line bg-card px-2.5 py-1 text-xs font-medium text-muted">
-            Course
+            {t("Course")}
           </span>
         </div>
 
@@ -121,7 +121,7 @@ export function CourseCard({
             <span>{course.avg_rating.toFixed(1)}</span>
           </span>
           <span className="inline-flex items-center rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-medium text-muted">
-            {course.total_students.toLocaleString()} students
+            {t("{0} students", course.total_students.toLocaleString())}
           </span>
         </div>
       </div>
@@ -148,7 +148,7 @@ export function CourseCard({
                 : "border-brand bg-brand text-white hover:bg-brand-hover"
             }`}
           >
-            {inCart ? "Go to cart" : adding ? "Adding..." : "Add to cart"}
+            {inCart ? t("Go to cart") : adding ? t("Adding...") : t("Add to cart")}
           </button>
         </div>
 

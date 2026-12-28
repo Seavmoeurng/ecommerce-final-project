@@ -1,6 +1,7 @@
 import json
 import logging
 from datetime import UTC, datetime
+from typing import Any
 
 import aio_pika
 from aio_pika import DeliveryMode, ExchangeType, Message
@@ -42,6 +43,23 @@ class OrderEventPublisher:
             and self._exchange is not None
         )
 
+    async def ensure_connected(self) -> bool:
+        if not self.is_connected():
+            await self.connect()
+        return self.is_connected()
+
+    async def publish_order_refunded(
+        self, *, order_id: str, user_id: str, course_ids: list[str], revoked_course_ids: list[str]
+    ) -> None:
+        """course_ids: everything in the order. revoked_course_ids: courses the user no longer owns."""
+        data = {
+            "order_id": order_id,
+            "user_id": user_id,
+            "course_ids": course_ids,
+            "revoked_course_ids": revoked_course_ids,
+        }
+        await self._publish("OrderRefunded", "order.refunded", data)
+
     async def publish_order_paid(
         self,
         *,
@@ -51,34 +69,32 @@ class OrderEventPublisher:
         total_amount: float,
         currency: str = "USD",
     ) -> None:
-        if not self.is_connected():
-            await self.connect()
-        if self._exchange is None:
-            logger.warning("Skipping OrderPaid publish; RabbitMQ unavailable")
-            return
-
-        payload = {
-            "event_type": "OrderPaid",
-            "occurred_at": datetime.now(UTC).isoformat(),
+        data = {
             "order_id": order_id,
             "user_id": user_id,
             "course_ids": course_ids,
             "total_amount": total_amount,
             "currency": currency,
-            "data": {
-                "order_id": order_id,
-                "user_id": user_id,
-                "course_ids": course_ids,
-                "total_amount": total_amount,
-                "currency": currency,
-            },
+        }
+        await self._publish("OrderPaid", "order.paid", data)
+
+    async def _publish(self, event_type: str, routing_key: str, data: dict[str, Any]) -> None:
+        if not await self.ensure_connected() or self._exchange is None:
+            logger.warning("Skipping %s publish; RabbitMQ unavailable", event_type)
+            return
+
+        payload = {
+            "event_type": event_type,
+            "occurred_at": datetime.now(UTC).isoformat(),
+            **data,
+            "data": data,
         }
         message = Message(
             body=json.dumps(payload).encode("utf-8"),
             content_type="application/json",
             delivery_mode=DeliveryMode.PERSISTENT,
         )
-        await self._exchange.publish(message, routing_key="order.paid")
+        await self._exchange.publish(message, routing_key=routing_key)
 
     async def close(self) -> None:
         if self._connection and not self._connection.is_closed:

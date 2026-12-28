@@ -3,6 +3,7 @@
 import * as React from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/contexts/LanguageContext";
 
 export function Dialog({
   open,
@@ -17,6 +18,7 @@ export function Dialog({
   children: React.ReactNode;
   className?: string;
 }) {
+  const { t } = useI18n();
   if (!open) return null;
 
   return (
@@ -33,12 +35,12 @@ export function Dialog({
       >
         <div className="mb-4 flex items-center justify-between gap-4 border-b border-line pb-3">
           <h2 className="text-lg font-bold text-ink">
-            {title ?? "Details"}
+            {title ?? t("Details")}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close modal"
+            aria-label={t("Close modal")}
             className="rounded-full p-2 text-muted transition-colors hover:bg-hover hover:text-ink"
           >
             <X className="h-5 w-5" />

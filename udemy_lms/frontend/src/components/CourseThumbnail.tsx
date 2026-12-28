@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { PlayCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/contexts/LanguageContext";
 
 const PALETTES = [
   "from-[#1E1533] via-[#4C1D95] to-[#8B5CF6]",
@@ -21,6 +22,7 @@ export function CourseThumbnail({
   title: string;
   className?: string;
 }) {
+  const { t } = useI18n();
   const [failed, setFailed] = useState(false);
   const idx =
     title.split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0) %
@@ -50,7 +52,7 @@ export function CourseThumbnail({
     >
       <div className="flex items-center justify-between opacity-80">
         <span className="font-mono text-[10px] uppercase tracking-widest">
-          COURSE
+          {t("COURSE")}
         </span>
         <PlayCircle className="h-5 w-5" />
       </div>

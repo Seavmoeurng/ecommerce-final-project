@@ -7,6 +7,7 @@ from typing import Any
 
 import aio_pika
 from aio_pika import DeliveryMode, ExchangeType, Message
+from sqlalchemy import delete
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from app.core.config import get_settings
@@ -17,7 +18,7 @@ logger = logging.getLogger(__name__)
 
 EXCHANGE_NAME = "udemy.events"
 QUEUE_NAME = "learning.events"
-ROUTING_KEYS = ["order.paid", "OrderPaid"]
+ROUTING_KEYS = ["order.paid", "OrderPaid", "order.refunded"]
 
 
 def _extract_event(routing_key: str, raw_payload: dict[str, Any]) -> tuple[str, dict[str, Any]]:
@@ -57,6 +58,23 @@ async def process_order_paid_payload(routing_key: str, raw_payload: dict[str, An
             await session.execute(stmt)
         await session.commit()
     logger.info("Idempotently enrolled user=%s in %d course(s)", user_id, len(course_ids))
+
+
+async def process_order_refunded_payload(raw_payload: dict[str, Any]) -> None:
+    """Remove access. Progress and any certificate go with the enrollment."""
+    _, data = _extract_event("order.refunded", raw_payload)
+    course_ids = [uuid.UUID(str(cid)) for cid in data.get("revoked_course_ids") or []]
+    if not course_ids:
+        return
+    async with AsyncSessionLocal() as session:
+        await session.execute(
+            delete(Enrollment).where(
+                Enrollment.user_id == uuid.UUID(str(data["user_id"])),
+                Enrollment.course_id.in_(course_ids),
+            )
+        )
+        await session.commit()
+    logger.info("Processed OrderRefunded for %d course(s)", len(course_ids))
 
 
 class LearningRabbitManager:
@@ -113,7 +131,10 @@ class LearningRabbitManager:
     async def _on_message(self, message: aio_pika.abc.AbstractIncomingMessage) -> None:
         async with message.process(requeue=False):
             raw_payload = json.loads(message.body.decode("utf-8"))
-            await process_order_paid_payload(message.routing_key or "", raw_payload)
+            if message.routing_key == "order.refunded":
+                await process_order_refunded_payload(raw_payload)
+            else:
+                await process_order_paid_payload(message.routing_key or "", raw_payload)
 
     async def publish_review_submitted(self, *, course_id: str, avg_rating: float) -> None:
         if self._exchange is None:

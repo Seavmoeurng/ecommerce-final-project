@@ -18,10 +18,13 @@ import { useCart } from "@/contexts/CartContext";
 import { useWishlist } from "@/contexts/WishlistContext";
 import { apiRequest } from "@/lib/api";
 import type { CategoryNode } from "@/lib/types";
+import { LanguageToggle } from "@/components/LanguageToggle";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Button } from "@/components/ui/button";
+import { useI18n } from "@/contexts/LanguageContext";
 
 export function Navbar() {
+  const { t } = useI18n();
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useAuth();
@@ -61,7 +64,7 @@ export function Navbar() {
           <button
             type="button"
             onClick={() => setMenuOpen((v) => !v)}
-            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            aria-label={menuOpen ? t("Close menu") : t("Open menu")}
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
             className="-ml-2 p-2 text-ink lg:hidden"
@@ -73,9 +76,9 @@ export function Navbar() {
             className="flex items-center gap-1.5 text-2xl font-extrabold tracking-tight text-ink"
           >
             <span className="inline-block h-6 w-2 rounded-full bg-brand" />
-            <span>udemy</span>
+            <span>{t("udemy")}</span>
             <span className="text-xs font-mono uppercase text-brand-ink">
-              LMS
+              {t("LMS")}
             </span>
           </Link>
 
@@ -89,7 +92,7 @@ export function Navbar() {
               onClick={() => setCatOpen((v) => !v)}
               className="flex items-center gap-1 py-2 text-sm font-medium text-ink hover:text-brand-ink"
             >
-              <span>Categories</span>
+              <span>{t("Categories")}</span>
               <ChevronDown className="h-4 w-4" />
             </button>
 
@@ -102,7 +105,7 @@ export function Navbar() {
                       onClick={() => setCatOpen(false)}
                       className="flex items-center justify-between text-sm font-semibold text-ink hover:text-brand-ink"
                     >
-                      <span>{parent.name}</span>
+                      <span>{t(parent.name)}</span>
                     </Link>
                     {parent.children.length > 0 ? (
                       <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
@@ -113,7 +116,7 @@ export function Navbar() {
                             onClick={() => setCatOpen(false)}
                             className="text-xs text-muted hover:text-brand-ink"
                           >
-                            {sub.name}
+                            {t(sub.name)}
                           </Link>
                         ))}
                       </div>
@@ -131,7 +134,7 @@ export function Navbar() {
             type="search"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search for courses, Go, Next.js, AWS, AI..."
+            placeholder={t("Search for courses, Go, Next.js, AWS, AI...")}
             className="h-11 w-full rounded-full border border-line bg-surface pl-10 pr-4 text-sm text-ink placeholder:text-muted focus:border-brand-ink focus:bg-card"
           />
         </form>
@@ -141,7 +144,7 @@ export function Navbar() {
             href="/courses"
             className="hidden text-sm font-medium text-ink hover:text-brand-ink lg:inline"
           >
-            Browse
+            {t("Browse")}
           </Link>
 
           {user?.role === "INSTRUCTOR" ? (
@@ -149,7 +152,7 @@ export function Navbar() {
               href="/instructor"
               className="hidden text-sm font-semibold text-brand-ink hover:underline lg:inline"
             >
-              Instructor
+              {t("Instructor")}
             </Link>
           ) : null}
 
@@ -158,7 +161,7 @@ export function Navbar() {
               href="/admin"
               className="hidden text-sm font-semibold text-brand-ink hover:underline lg:inline"
             >
-              Admin
+              {t("Admin")}
             </Link>
           ) : null}
 
@@ -167,16 +170,17 @@ export function Navbar() {
               href="/my-learning"
               className="hidden text-sm font-medium text-ink hover:text-brand-ink lg:inline"
             >
-              My learning
+              {t("My learning")}
             </Link>
           ) : null}
 
+          <LanguageToggle className="hidden sm:inline-flex" />
           <ThemeToggle className="hidden sm:inline-flex" />
 
           <Link
             href="/my-learning?tab=wishlist"
-            aria-label="Wishlist"
-            title="Wishlist"
+            aria-label={t("Wishlist")}
+            title={t("Wishlist")}
             className="relative rounded-full p-2 text-ink transition-colors hover:bg-hover hover:text-brand-ink"
           >
             <Heart className="h-5 w-5" />
@@ -189,7 +193,7 @@ export function Navbar() {
 
           <Link
             href="/cart"
-            aria-label="Shopping Cart"
+            aria-label={t("Shopping Cart")}
             className="relative rounded-full p-2 text-ink transition-colors hover:bg-hover hover:text-brand-ink"
           >
             <ShoppingCart className="h-5 w-5" />
@@ -227,7 +231,7 @@ export function Navbar() {
                 onClick={() => {
                   void logout().then(() => router.push("/"));
                 }}
-                aria-label="Log out"
+                aria-label={t("Log out")}
               >
                 <LogOut className="h-4 w-4" />
               </Button>
@@ -236,12 +240,12 @@ export function Navbar() {
             <div className="flex items-center gap-2">
               <Link href="/login">
                 <Button variant="outline" size="sm">
-                  Log in
+                  {t("Log in")}
                 </Button>
               </Link>
               <Link href="/register" className="hidden sm:inline-block">
                 <Button variant="secondary" size="sm">
-                  Sign up
+                  {t("Sign up")}
                 </Button>
               </Link>
             </div>
@@ -259,21 +263,21 @@ export function Navbar() {
               <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
               <input
                 type="search"
-                aria-label="Search for courses"
+                aria-label={t("Search for courses")}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Search for courses"
+                placeholder={t("Search for courses")}
                 className="h-11 w-full rounded-full border border-line bg-surface pl-10 pr-4 text-base focus:border-brand-ink focus:bg-card"
               />
             </form>
 
             <ul className="divide-y divide-line text-sm font-semibold">
               {[
-                { href: "/courses", label: "Browse all courses", show: true },
-                { href: "/my-learning", label: "My learning", show: Boolean(user) },
-                { href: "/instructor", label: "Instructor Studio", show: user?.role === "INSTRUCTOR" },
-                { href: "/admin", label: "Admin Console", show: user?.role === "ADMIN" },
-                { href: "/register", label: "Sign up", show: !user },
+                { href: "/courses", label: t("Browse all courses"), show: true },
+                { href: "/my-learning", label: t("My learning"), show: Boolean(user) },
+                { href: "/instructor", label: t("Instructor Studio"), show: user?.role === "INSTRUCTOR" },
+                { href: "/admin", label: t("Admin Console"), show: user?.role === "ADMIN" },
+                { href: "/register", label: t("Sign up"), show: !user },
               ]
                 .filter((link) => link.show)
                 .map((link) => (
@@ -289,11 +293,12 @@ export function Navbar() {
                 ))}
             </ul>
 
+            <LanguageToggle className="-ml-2 rounded-xl sm:hidden" />
             <ThemeToggle showLabel className="-ml-2 rounded-xl text-sm font-semibold sm:hidden" />
 
             {categories.length > 0 ? (
               <div className="md:hidden">
-                <p className="text-sm font-semibold text-muted">Categories</p>
+                <p className="text-sm font-semibold text-muted">{t("Categories")}</p>
                 <ul className="mt-1 text-sm">
                   {categories.map((cat) => (
                     <li key={cat.id}>
@@ -302,7 +307,7 @@ export function Navbar() {
                         onClick={() => setMenuOpen(false)}
                         className="block py-2.5 hover:text-brand-ink"
                       >
-                        {cat.name}
+                        {t(cat.name)}
                       </Link>
                     </li>
                   ))}

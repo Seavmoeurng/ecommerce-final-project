@@ -77,6 +77,15 @@ async def get_my_enrollments(
     return items
 
 
+@router.get("/internal/users/{user_id}/courses", response_model=list[uuid.UUID])
+async def get_internal_user_courses(
+    user_id: uuid.UUID, db: AsyncSession = Depends(get_db)
+) -> list[uuid.UUID]:
+    """For other services only: the gateway does not route /internal paths."""
+    stmt = select(Enrollment.course_id).where(Enrollment.user_id == user_id)
+    return list((await db.execute(stmt)).scalars().all())
+
+
 @router.get("/courses/{course_id}/learn", response_model=CourseLearnResponse)
 async def get_course_player_data(
     course_id: uuid.UUID,

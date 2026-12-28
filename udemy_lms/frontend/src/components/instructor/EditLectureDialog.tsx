@@ -13,6 +13,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { ApiError, apiRequest, uploadLectureVideo } from "@/lib/api";
 import type { Lecture, QuizManageResponse } from "@/lib/types";
+import { useI18n } from "@/contexts/LanguageContext";
 
 /** Mount with a `key` per lecture: the form is filled in once from `lecture`. */
 export function EditLectureDialog({
@@ -24,6 +25,7 @@ export function EditLectureDialog({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const { t } = useI18n();
   // For uploaded videos video_hls_url is an internal stream address, not something to edit.
   const originalUrl = lecture.media_id ? "" : (lecture.video_hls_url ?? "");
   const [title, setTitle] = useState(lecture.title);
@@ -46,7 +48,7 @@ export function EditLectureDialog({
       .catch((err) => {
         if (cancelled) return;
         if (err instanceof ApiError && err.status === 404) setQuiz(emptyQuizDraft());
-        else setError("The quiz questions could not be loaded. Close this window and try again.");
+        else setError(t("The quiz questions could not be loaded. Close this window and try again."));
       });
     return () => {
       cancelled = true;
@@ -58,7 +60,7 @@ export function EditLectureDialog({
     setError(null);
     const quizResult = quiz ? buildQuizPayload(quiz) : null;
     if (quizResult?.error) {
-      setError(quizResult.error);
+      setError(t(quizResult.error));
       return;
     }
 
@@ -89,27 +91,23 @@ export function EditLectureDialog({
       onSaved();
     } catch (err) {
       setError(
-        err instanceof ApiError
-          ? err.detail
-          : err instanceof Error
-            ? err.message
-            : "Could not save the lecture."
+        err instanceof ApiError ? t(err.detail) : err instanceof Error ? t(err.message) : t("Could not save the lecture.")
       );
       setSaving(false);
     }
   };
 
   return (
-    <Dialog open onClose={onClose} title="Edit Lecture">
+    <Dialog open onClose={onClose} title={t("Edit Lecture")}>
       <form onSubmit={handleSubmit} className="space-y-4 text-sm">
         <label className="block space-y-1.5">
-          <span className="text-sm font-semibold">Title</span>
+          <span className="text-sm font-semibold">{t("Title")}</span>
           <Input required maxLength={255} value={title} onChange={(e) => setTitle(e.target.value)} />
         </label>
 
         {lecture.content_type === "ART" ? (
           <label className="block space-y-1.5">
-            <span className="text-sm font-semibold">Article</span>
+            <span className="text-sm font-semibold">{t("Article")}</span>
             <textarea
               rows={8}
               value={article}
@@ -122,22 +120,20 @@ export function EditLectureDialog({
         {lecture.content_type === "VID" ? (
           <div className="space-y-3 rounded-xl border border-line bg-surface p-4">
             <p className="text-xs text-muted">
-              {lecture.media_id
-                ? "This lecture uses an uploaded video. To replace it, paste a YouTube URL or upload a new file."
-                : "Change the YouTube URL, or upload a file to replace it."}
+              {lecture.media_id ? t("This lecture uses an uploaded video. To replace it, paste a YouTube URL or upload a new file.") : t("Change the YouTube URL, or upload a file to replace it.")}
             </p>
             <Input
               type="url"
               maxLength={1024}
-              aria-label="YouTube URL"
+              aria-label={t("YouTube URL")}
               value={videoUrl}
               onChange={(e) => setVideoUrl(e.target.value)}
-              placeholder="https://www.youtube.com/watch?v=..."
+              placeholder={t("https://www.youtube.com/watch?v=...")}
             />
             <input
               type="file"
               accept="video/mp4,video/*"
-              aria-label="Video file"
+              aria-label={t("Video file")}
               onChange={(e) => setFile(e.target.files?.[0] ?? null)}
               className="max-w-full text-xs text-muted file:mr-3 file:cursor-pointer file:rounded-xl file:border-0 file:bg-brand-soft file:px-3.5 file:py-2 file:text-xs file:font-bold file:text-brand-ink hover:file:bg-hover"
             />
@@ -148,22 +144,22 @@ export function EditLectureDialog({
           quiz ? (
             <QuizEditor draft={quiz} onChange={setQuiz} />
           ) : error ? null : (
-            <p className="text-muted">Loading quiz...</p>
+            <p className="text-muted">{t("Loading quiz...")}</p>
           )
         ) : null}
 
         <label className="flex items-center gap-2 text-xs font-semibold">
           <input type="checkbox" checked={isPreview} onChange={(e) => setIsPreview(e.target.checked)} />
-          Allow Free Preview
+          {t("Allow Free Preview")}
         </label>
 
         {error ? <p className="font-semibold text-danger">{error}</p> : null}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={onClose}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button type="submit" disabled={saving || (lecture.content_type === "QUIZ" && !quiz)}>
-            {!saving ? "Save Lecture" : file ? `Uploading ${uploadPct}%` : "Saving..."}
+            {!saving ? t("Save Lecture") : file ? t("Uploading {0}%", uploadPct) : t("Saving...")}
           </Button>
         </div>
       </form>

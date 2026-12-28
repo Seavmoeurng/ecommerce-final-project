@@ -1,11 +1,12 @@
 import json
 import uuid
+from datetime import UTC, datetime
 from decimal import Decimal
 
 import stripe
 from fastapi import APIRouter, Depends, Request, status
 from fastapi.concurrency import run_in_threadpool
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -33,7 +34,7 @@ PAID_EVENT_TYPES = {"checkout.session.completed", "checkout.session.async_paymen
 PAID_CHECKOUT_STATUSES = {"paid", "no_payment_required"}
 
 
-async def _load_order(db: AsyncSession, order_id: uuid.UUID) -> Order | None:
+async def load_order(db: AsyncSession, order_id: uuid.UUID) -> Order | None:
     stmt = (
         select(Order)
         .options(selectinload(Order.items))
@@ -43,7 +44,26 @@ async def _load_order(db: AsyncSession, order_id: uuid.UUID) -> Order | None:
     return (await db.execute(stmt)).scalar_one_or_none()
 
 
-async def _finalize_order_paid(
+async def load_own_order(
+    db: AsyncSession, order_id: uuid.UUID, current_user: CurrentUser
+) -> Order:
+    order = await load_order(db, order_id)
+    if order is None:
+        raise ProblemException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            title="Not Found",
+            detail=f"Order {order_id} was not found.",
+        )
+    if order.user_id != current_user.id:
+        raise ProblemException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            title="Forbidden",
+            detail="You do not own this order.",
+        )
+    return order
+
+
+async def finalize_order_paid(
     db: AsyncSession,
     order: Order,
     provider_id: str | None,
@@ -58,14 +78,24 @@ async def _finalize_order_paid(
             detail=f"Order {order.id} cannot transition from {order.status.value} to PAID.",
         )
 
-    order.status = OrderStatus.PAID
-    if provider_id:
-        order.payment_provider_id = provider_id
-    db.add(order)
+    # Two confirmations can arrive together (a webhook and a status check). Only the one that
+    # really moves the order out of PEND may announce it.
+    changed = await db.execute(
+        update(Order)
+        .where(Order.id == order.id, Order.status == OrderStatus.PEND)
+        .values(
+            status=OrderStatus.PAID,
+            paid_at=datetime.now(UTC),
+            payment_provider_id=provider_id or order.payment_provider_id,
+        )
+        .execution_options(synchronize_session=False)
+    )
     await db.commit()
 
-    refreshed = await _load_order(db, order.id)
+    refreshed = await load_order(db, order.id)
     assert refreshed is not None
+    if changed.rowcount == 0:
+        return refreshed, False
 
     await clear_cart(str(refreshed.user_id))
     await order_event_publisher.publish_order_paid(
@@ -116,6 +146,7 @@ async def get_payment_config() -> PaymentConfigResponse:
     return PaymentConfigResponse(
         sandbox_enabled=settings.payment_sandbox_mode,
         stripe_enabled=settings.has_live_stripe_key,
+        khqr_mode=settings.active_khqr_mode,
     )
 
 
@@ -205,7 +236,7 @@ async def checkout(
             stripe_checkout_url = None
 
     await db.commit()
-    loaded = await _load_order(db, order.id)
+    loaded = await load_order(db, order.id)
     assert loaded is not None
 
     return CheckoutResponse(
@@ -225,7 +256,7 @@ async def mock_pay_order(
     current_user: CurrentUser = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> PaymentCompletionResponse:
-    order = await _load_order(db, order_id)
+    order = await load_order(db, order_id)
     if order is None:
         raise ProblemException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -245,10 +276,10 @@ async def mock_pay_order(
         raise ProblemException(
             status_code=status.HTTP_403_FORBIDDEN,
             title="Forbidden",
-            detail="Sandbox payments are disabled. Pay through Stripe Checkout.",
+            detail="Sandbox payments are disabled. Choose another payment method.",
         )
 
-    paid_order, transitioned = await _finalize_order_paid(
+    paid_order, transitioned = await finalize_order_paid(
         db, order, provider_id=order.payment_provider_id or f"mock_pi_{order.id}"
     )
     msg = "Payment completed in sandbox mode." if transitioned else "Order was already paid."
@@ -331,7 +362,7 @@ async def payment_webhook(
             detail="order_id must be a valid UUID.",
         ) from exc
 
-    order = await _load_order(db, order_id)
+    order = await load_order(db, order_id)
     if order is None:
         raise ProblemException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -346,7 +377,7 @@ async def payment_webhook(
         or f"webhook_{order.id}"
     )
 
-    paid_order, transitioned = await _finalize_order_paid(db, order, provider_id=str(provider_id))
+    paid_order, transitioned = await finalize_order_paid(db, order, provider_id=str(provider_id))
     msg = "Payment webhook processed." if transitioned else "Order was already paid."
     return WebhookResponse(
         order=OrderResponse.model_validate(paid_order),

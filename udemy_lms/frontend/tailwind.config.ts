@@ -37,8 +37,8 @@ const config: Config = {
         "night-accent": token("night-accent"),
       },
       fontFamily: {
-        sans: ["var(--font-inter)", "system-ui", "-apple-system", "sans-serif"],
-        mono: ["var(--font-jetbrains-mono)", "ui-monospace", "SFMono-Regular", "monospace"],
+        sans: ["var(--font-inter)", "var(--font-khmer)", "system-ui", "-apple-system", "sans-serif"],
+        mono: ["var(--font-jetbrains-mono)", "var(--font-khmer)", "ui-monospace", "SFMono-Regular", "monospace"],
       },
       maxWidth: {
         container: "1340px",

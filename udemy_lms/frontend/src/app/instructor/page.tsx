@@ -41,9 +41,11 @@ import type {
   LectureContentType,
   Section,
 } from "@/lib/types";
-import { formatPrice } from "@/lib/utils";
+import { formatPrice, courseStatusLabel, requestStatusLabel } from "@/lib/utils";
+import { useI18n } from "@/contexts/LanguageContext";
 
 export default function InstructorStudioPage() {
+  const { t } = useI18n();
   const { user, loading: authLoading } = useAuth();
 
   const [courses, setCourses] = useState<CourseListItem[]>([]);
@@ -132,7 +134,7 @@ export default function InstructorStudioPage() {
       setEditCourseCatId(detail.category_id);
       if (detail.sections.length > 0) setActiveSectionId(detail.sections[0].id);
     } catch (err) {
-      setErrorMsg(err instanceof ApiError ? err.detail : "Could not load course details.");
+      setErrorMsg(err instanceof ApiError ? t(err.detail) : t("Could not load course details."));
     }
   };
 
@@ -157,9 +159,9 @@ export default function InstructorStudioPage() {
       setSelectedCourse(created);
       setEditCourseCatId(created.category_id);
       await loadCourses();
-      setStatusMsg(`Created draft "${created.title}". Add sections & lectures below.`);
+      setStatusMsg(t("Created draft \"{0}\". Add sections & lectures below.", created.title));
     } catch (err) {
-      setErrorMsg(err instanceof ApiError ? err.detail : "Failed to create course.");
+      setErrorMsg(err instanceof ApiError ? t(err.detail) : t("Failed to create course."));
     } finally {
       setCreating(false);
     }
@@ -183,7 +185,7 @@ export default function InstructorStudioPage() {
         setActiveSectionId(sections[sections.length - 1].id);
       }
     } catch (err) {
-      setErrorMsg(err instanceof ApiError ? err.detail : "Could not add section.");
+      setErrorMsg(err instanceof ApiError ? t(err.detail) : t("Could not add section."));
     }
   };
 
@@ -215,10 +217,10 @@ export default function InstructorStudioPage() {
       const mediaId = await uploadLectureVideo(selectedFile, setUploadPct);
       setUploadedMediaId(mediaId);
       setStatusMsg(
-        `Uploaded to MinIO & queued FFmpeg HLS transcode (media_id: ${mediaId}).`
+        t("Uploaded to MinIO & queued FFmpeg HLS transcode (media_id: {0}).", mediaId)
       );
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Upload failed.");
+      setErrorMsg(err instanceof Error ? t(err.message) : t("Upload failed."));
     } finally {
       setUploading(false);
     }
@@ -231,7 +233,7 @@ export default function InstructorStudioPage() {
 
     const quiz = lecType === "QUIZ" ? buildQuizPayload(quizDraft) : null;
     if (quiz?.error) {
-      setErrorMsg(quiz.error);
+      setErrorMsg(t(quiz.error));
       return;
     }
 
@@ -281,12 +283,10 @@ export default function InstructorStudioPage() {
           : prev
       );
       setStatusMsg(
-        lecType === "QUIZ"
-          ? "Quiz lecture and questions attached to section."
-          : "Lecture attached to section."
+        lecType === "QUIZ" ? t("Quiz lecture and questions attached to section.") : t("Lecture attached to section.")
       );
     } catch (err) {
-      setErrorMsg(err instanceof ApiError ? err.detail : "Failed to add lecture.");
+      setErrorMsg(err instanceof ApiError ? t(err.detail) : t("Failed to add lecture."));
     }
   };
 
@@ -311,11 +311,11 @@ export default function InstructorStudioPage() {
       setCatModalOpen(false);
       await loadCategoryRequests();
       setStatusMsg(
-        "Category request sent to Admin! You can start drafting your course now and switch its category once approved."
+        t("Category request sent to Admin! You can start drafting your course now and switch its category once approved.")
       );
     } catch (err) {
       setErrorMsg(
-        err instanceof ApiError ? err.detail : "Could not submit category request."
+        err instanceof ApiError ? t(err.detail) : t("Could not submit category request.")
       );
     } finally {
       setSubmittingCatReq(false);
@@ -338,10 +338,10 @@ export default function InstructorStudioPage() {
       );
       setSelectedCourse(updated);
       await loadCourses();
-      setStatusMsg(`Updated course category to "${updated.category.name}".`);
+      setStatusMsg(t("Updated course category to \"{0}\".", updated.category.name));
     } catch (err) {
       setErrorMsg(
-        err instanceof ApiError ? err.detail : "Could not update course category."
+        err instanceof ApiError ? t(err.detail) : t("Could not update course category.")
       );
     }
   };
@@ -362,55 +362,55 @@ export default function InstructorStudioPage() {
     try {
       await action();
     } catch (err) {
-      setErrorMsg(err instanceof ApiError ? err.detail : "The change could not be saved.");
+      setErrorMsg(err instanceof ApiError ? t(err.detail) : t("The change could not be saved."));
     }
   };
 
   const handleDeleteCourse = () => {
     if (!selectedCourse) return;
     const { id, title: courseTitle } = selectedCourse;
-    if (!window.confirm(`Delete "${courseTitle}" and all its lectures? This cannot be undone.`)) {
+    if (!window.confirm(t("Delete \"{0}\" and all its lectures? This cannot be undone.", courseTitle))) {
       return;
     }
     void runEdit(async () => {
       await apiRequest(`/instructor/courses/${id}`, { method: "DELETE" });
       setSelectedCourse(null);
       await loadCourses();
-      setStatusMsg(`Deleted "${courseTitle}".`);
+      setStatusMsg(t("Deleted \"{0}\".", courseTitle));
     });
   };
 
   const handleRenameSection = (sec: Section) => {
-    const next = window.prompt("Section title", sec.title)?.trim();
+    const next = window.prompt(t("Section title"), sec.title)?.trim();
     if (!next || next === sec.title) return;
     void runEdit(async () => {
       await apiRequest(`/instructor/sections/${sec.id}`, {
         method: "PATCH",
         body: JSON.stringify({ title: next }),
       });
-      await reloadSelectedCourse("Section renamed.");
+      await reloadSelectedCourse(t("Section renamed."));
     });
   };
 
   const handleDeleteSection = (sec: Section) => {
     if (
       !window.confirm(
-        `Delete section "${sec.title}" and its ${sec.lectures.length} lecture(s)? This cannot be undone.`
+        t("Delete section \"{0}\" and its {1} lecture(s)? This cannot be undone.", sec.title, sec.lectures.length)
       )
     ) {
       return;
     }
     void runEdit(async () => {
       await apiRequest(`/instructor/sections/${sec.id}`, { method: "DELETE" });
-      await reloadSelectedCourse("Section deleted.");
+      await reloadSelectedCourse(t("Section deleted."));
     });
   };
 
   const handleDeleteLecture = (lec: Lecture) => {
-    if (!window.confirm(`Delete lecture "${lec.title}"? This cannot be undone.`)) return;
+    if (!window.confirm(t("Delete lecture \"{0}\"? This cannot be undone.", lec.title))) return;
     void runEdit(async () => {
       await apiRequest(`/instructor/lectures/${lec.id}`, { method: "DELETE" });
-      await reloadSelectedCourse("Lecture deleted.");
+      await reloadSelectedCourse(t("Lecture deleted."));
     });
   };
 
@@ -424,25 +424,25 @@ export default function InstructorStudioPage() {
       );
       setSelectedCourse(updated);
       await loadCourses();
-      setStatusMsg("Course submitted to Admin Moderation queue (status: REV)!");
+      setStatusMsg(t("Course submitted to Admin Moderation queue (status: REV)!"));
     } catch (err) {
-      setErrorMsg(err instanceof ApiError ? err.detail : "Submission failed.");
+      setErrorMsg(err instanceof ApiError ? t(err.detail) : t("Submission failed."));
     }
   };
 
   if (authLoading) {
-    return <div className="udemy-container py-16 text-sm">Loading...</div>;
+    return <div className="udemy-container py-16 text-sm">{t("Loading...")}</div>;
   }
 
   if (!user || user.role !== "INSTRUCTOR") {
     return (
       <div className="udemy-container py-20 text-center">
-        <h1 className="text-2xl font-bold">Instructor Access Required</h1>
+        <h1 className="text-2xl font-bold">{t("Instructor Access Required")}</h1>
         <p className="mt-2 text-sm text-muted">
-          Sign in with an Instructor account (e.g. instructor1@udemy-clone.local) to access the studio.
+          {t("Sign in with an Instructor account (e.g. instructor1@udemy-clone.local) to access the studio.")}
         </p>
         <Link href="/login" className="mt-5 inline-block">
-          <Button>Log in as Instructor</Button>
+          <Button>{t("Log in as Instructor")}</Button>
         </Link>
       </div>
     );
@@ -455,9 +455,9 @@ export default function InstructorStudioPage() {
     <div className="udemy-container py-10">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-5">
         <div>
-          <h1 className="text-3xl font-extrabold">Instructor Studio</h1>
+          <h1 className="text-3xl font-extrabold">{t("Instructor Studio")}</h1>
           <p className="mt-1 text-sm text-muted">
-            Create courses, upload adaptive HLS lectures directly to MinIO, and submit for admin review.
+            {t("Create courses, upload adaptive HLS lectures directly to MinIO, and submit for admin review.")}
           </p>
         </div>
       </div>
@@ -467,7 +467,7 @@ export default function InstructorStudioPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center justify-between text-sm text-muted">
-              <span>Published &amp; Draft Courses</span>
+              <span>{t("Published & Draft Courses")}</span>
               <Film className="h-4 w-4 text-brand-ink" />
             </CardTitle>
           </CardHeader>
@@ -479,7 +479,7 @@ export default function InstructorStudioPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center justify-between text-sm text-muted">
-              <span>Total Enrolled Students</span>
+              <span>{t("Total Enrolled Students")}</span>
               <Users className="h-4 w-4 text-brand-ink" />
             </CardTitle>
           </CardHeader>
@@ -491,7 +491,7 @@ export default function InstructorStudioPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center justify-between text-sm text-muted">
-              <span>Est. Organic Share (37%)</span>
+              <span>{t("Est. Organic Share (37%)")}</span>
               <DollarSign className="h-4 w-4 text-success" />
             </CardTitle>
           </CardHeader>
@@ -503,13 +503,13 @@ export default function InstructorStudioPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center justify-between text-sm text-muted">
-              <span>Referral Coupon Share (97%)</span>
+              <span>{t("Referral Coupon Share (97%)")}</span>
               <DollarSign className="h-4 w-4 text-brand-ink" />
             </CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-2xl font-extrabold">97.0%</p>
-            <p className="text-xs text-muted">Code: INSTRUCTOR97</p>
+            <p className="text-xs text-muted">{t("Code: INSTRUCTOR97")}</p>
           </CardContent>
         </Card>
       </div>
@@ -529,18 +529,18 @@ export default function InstructorStudioPage() {
         {/* Left: Course List + Create Draft */}
         <div className="space-y-6 lg:col-span-5">
           <div className="rounded-2xl border border-line bg-card p-5">
-            <h2 className="text-lg font-bold">Create New Draft Course</h2>
+            <h2 className="text-lg font-bold">{t("Create New Draft Course")}</h2>
             <form onSubmit={handleCreateDraft} className="mt-4 space-y-3">
               <Input
                 required
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="Course title (e.g. Go Distributed Tracing)"
+                placeholder={t("Course title (e.g. Go Distributed Tracing)")}
               />
               <Input
                 value={subtitle}
                 onChange={(e) => setSubtitle(e.target.value)}
-                placeholder="Short subtitle"
+                placeholder={t("Short subtitle")}
               />
               <div className="grid grid-cols-2 gap-3">
                 <select
@@ -549,11 +549,11 @@ export default function InstructorStudioPage() {
                   className="h-11 rounded-xl border border-field bg-card px-2 text-xs font-semibold"
                 >
                   {categories.map((p) => (
-                    <optgroup key={p.id} label={p.name}>
-                      <option value={p.id}>{p.name} (General)</option>
+                    <optgroup key={p.id} label={t(p.name)}>
+                      <option value={p.id}>{t("{0} (General)", p.name)}</option>
                       {p.children.map((c) => (
                         <option key={c.id} value={c.id}>
-                          {c.name}
+                          {t(c.name)}
                         </option>
                       ))}
                     </optgroup>
@@ -564,21 +564,21 @@ export default function InstructorStudioPage() {
                   onChange={(e) => setLevel(e.target.value as CourseLevel)}
                   className="h-11 rounded-xl border border-field bg-card px-2 text-xs font-semibold"
                 >
-                  <option value="BEG">Beginner</option>
-                  <option value="INT">Intermediate</option>
-                  <option value="ADV">Expert</option>
+                  <option value="BEG">{t("Beginner")}</option>
+                  <option value="INT">{t("Intermediate")}</option>
+                  <option value="ADV">{t("Expert")}</option>
                 </select>
               </div>
               <div className="flex items-center justify-between text-xs">
                 <span className="text-muted">
-                  Don&apos;t see a matching category?
+                  {t("Don't see a matching category?")}
                 </span>
                 <button
                   type="button"
                   onClick={() => setCatModalOpen(true)}
                   className="inline-flex items-center gap-1 font-bold text-brand-ink hover:underline"
                 >
-                  <FolderPlus className="h-3.5 w-3.5" /> Request new category
+                  <FolderPlus className="h-3.5 w-3.5" />{" "}{t("Request new category")}
                 </button>
               </div>
               <Input
@@ -587,17 +587,17 @@ export default function InstructorStudioPage() {
                 min="0"
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
-                placeholder="Price USD"
+                placeholder={t("Price USD")}
               />
               <Button type="submit" className="w-full" disabled={creating}>
                 <Plus className="mr-1.5 h-4 w-4" />
-                {creating ? "Creating..." : "Create Draft Course"}
+                {creating ? t("Creating...") : t("Create Draft Course")}
               </Button>
             </form>
           </div>
 
           <div className="rounded-2xl border border-line bg-card p-5">
-            <h2 className="text-lg font-bold">My Courses</h2>
+            <h2 className="text-lg font-bold">{t("My Courses")}</h2>
             <ul className="mt-4 divide-y divide-line">
               {courses.map((c) => (
                 <li key={c.id} className="flex items-center justify-between gap-3 py-3">
@@ -613,7 +613,7 @@ export default function InstructorStudioPage() {
                               : "outline"
                         }
                       >
-                        {c.status}
+                        {t(courseStatusLabel(c.status))}
                       </Badge>
                       <span className="text-xs text-muted">
                         {formatPrice(c.price)}
@@ -625,7 +625,7 @@ export default function InstructorStudioPage() {
                     variant="outline"
                     onClick={() => void selectCourseForEditing(c)}
                   >
-                    Manage
+                    {t("Manage")}
                   </Button>
                 </li>
               ))}
@@ -635,7 +635,7 @@ export default function InstructorStudioPage() {
           {categoryRequests.length > 0 ? (
             <div className="rounded-2xl border border-line bg-card p-5">
               <div className="flex items-center justify-between">
-                <h2 className="text-base font-bold">My Category Requests</h2>
+                <h2 className="text-base font-bold">{t("My Category Requests")}</h2>
                 <button
                   type="button"
                   onClick={() => {
@@ -644,7 +644,7 @@ export default function InstructorStudioPage() {
                   }}
                   className="text-xs font-bold text-brand-ink hover:underline"
                 >
-                  Refresh
+                  {t("Refresh")}
                 </button>
               </div>
               <ul className="mt-3 divide-y divide-line text-xs">
@@ -663,12 +663,12 @@ export default function InstructorStudioPage() {
                               : "outline"
                         }
                       >
-                        {req.status}
+                        {t(requestStatusLabel(req.status))}
                       </Badge>
                     </div>
                     {req.admin_note ? (
                       <p className="mt-1 text-muted">
-                        Admin note: {req.admin_note}
+                        {t("Admin note: {0}", req.admin_note)}
                       </p>
                     ) : null}
                   </li>
@@ -682,7 +682,7 @@ export default function InstructorStudioPage() {
         <div className="lg:col-span-7">
           {!selectedCourse ? (
             <div className="rounded-2xl border border-line bg-surface p-12 text-center text-sm text-muted">
-              Select a course or create a new draft to build sections, upload MP4 lectures to MinIO, and submit for admin review.
+              {t("Select a course or create a new draft to build sections, upload MP4 lectures to MinIO, and submit for admin review.")}
             </div>
           ) : (
             <div className="space-y-6 rounded-2xl border border-line bg-card p-6">
@@ -699,26 +699,26 @@ export default function InstructorStudioPage() {
                             : "outline"
                       }
                     >
-                      {selectedCourse.status}
+                      {t(courseStatusLabel(selectedCourse.status))}
                     </Badge>
                   </div>
                   {selectedCourse.review_feedback ? (
                     <p className="mt-1 text-xs text-warning">
-                      Admin feedback: {selectedCourse.review_feedback}
+                      {t("Admin feedback: {0}", selectedCourse.review_feedback)}
                     </p>
                   ) : null}
                 </div>
 
                 <div className="flex flex-wrap gap-2">
                   <Button variant="outline" onClick={() => setEditingCourse(true)}>
-                    <Pencil className="mr-1.5 h-4 w-4" /> Edit Course
+                    <Pencil className="mr-1.5 h-4 w-4" />{" "}{t("Edit Course")}
                   </Button>
                   <Button variant="outline" onClick={handleDeleteCourse}>
-                    <Trash2 className="mr-1.5 h-4 w-4" /> Delete Course
+                    <Trash2 className="mr-1.5 h-4 w-4" />{" "}{t("Delete Course")}
                   </Button>
                   {selectedCourse.status === "DRAFT" ? (
                     <Button onClick={() => void handleSubmitForReview()}>
-                      <Send className="mr-1.5 h-4 w-4" /> Submit for Review
+                      <Send className="mr-1.5 h-4 w-4" />{" "}{t("Submit for Review")}
                     </Button>
                   ) : null}
                 </div>
@@ -727,7 +727,7 @@ export default function InstructorStudioPage() {
               {/* Course Category Switcher */}
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface p-3 text-xs">
                 <span className="font-bold text-ink">
-                  Course Category:
+                  {t("Course Category:")}
                 </span>
                 <div className="flex flex-1 flex-wrap items-center justify-end gap-2">
                   <select
@@ -736,11 +736,11 @@ export default function InstructorStudioPage() {
                     className="h-9 rounded-xl border border-field bg-card px-2 text-xs font-semibold"
                   >
                     {categories.map((p) => (
-                      <optgroup key={p.id} label={p.name}>
-                        <option value={p.id}>{p.name} (General)</option>
+                      <optgroup key={p.id} label={t(p.name)}>
+                        <option value={p.id}>{t("{0} (General)", p.name)}</option>
                         {p.children.map((c) => (
                           <option key={c.id} value={c.id}>
-                            {c.name}
+                            {t(c.name)}
                           </option>
                         ))}
                       </optgroup>
@@ -753,7 +753,7 @@ export default function InstructorStudioPage() {
                     disabled={editCourseCatId === selectedCourse.category_id}
                     onClick={() => void handleUpdateCourseCategory()}
                   >
-                    Update Category
+                    {t("Update Category")}
                   </Button>
                 </div>
               </div>
@@ -761,16 +761,16 @@ export default function InstructorStudioPage() {
               {/* Section Builder */}
               <div>
                 <h3 className="text-sm font-bold text-muted">
-                  Sections ({selectedCourse.sections.length})
+                  {t("Sections ({0})", selectedCourse.sections.length)}
                 </h3>
                 <form onSubmit={handleAddSection} className="mt-2 flex gap-2">
                   <Input
                     value={newSectionTitle}
                     onChange={(e) => setNewSectionTitle(e.target.value)}
-                    placeholder="New section title"
+                    placeholder={t("New section title")}
                   />
                   <Button type="submit" variant="secondary">
-                    Add Section
+                    {t("Add Section")}
                   </Button>
                 </form>
 
@@ -790,14 +790,14 @@ export default function InstructorStudioPage() {
                               : "text-ink"
                           }`}
                         >
-                          {idx + 1}. {sec.title} ({sec.lectures.length} lectures)
+                          {t("{0}. {1} ({2} lectures)", idx + 1, sec.title, sec.lectures.length)}
                         </button>
                         <div className="flex gap-1">
                           <button
                             type="button"
                             onClick={() => void handleMoveSection(idx, -1)}
                             className="rounded-lg border border-line bg-card p-1"
-                            title="Move up"
+                            title={t("Move up")}
                           >
                             <ArrowUp className="h-3.5 w-3.5" />
                           </button>
@@ -805,7 +805,7 @@ export default function InstructorStudioPage() {
                             type="button"
                             onClick={() => void handleMoveSection(idx, 1)}
                             className="rounded-lg border border-line bg-card p-1"
-                            title="Move down"
+                            title={t("Move down")}
                           >
                             <ArrowDown className="h-3.5 w-3.5" />
                           </button>
@@ -813,7 +813,7 @@ export default function InstructorStudioPage() {
                             type="button"
                             onClick={() => handleRenameSection(sec)}
                             className="rounded-lg border border-line bg-card p-1"
-                            title="Rename section"
+                            title={t("Rename section")}
                           >
                             <Pencil className="h-3.5 w-3.5" />
                           </button>
@@ -821,7 +821,7 @@ export default function InstructorStudioPage() {
                             type="button"
                             onClick={() => handleDeleteSection(sec)}
                             className="rounded-lg border border-line bg-card p-1 text-danger"
-                            title="Delete section"
+                            title={t("Delete section")}
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -833,14 +833,14 @@ export default function InstructorStudioPage() {
                             <li key={l.id} className="flex items-center justify-between gap-2">
                               <span>
                                 • [{l.content_type}] {l.title}
-                                {l.media_id ? ` (media: ${l.media_id.slice(0, 8)}...)` : ""}
+                                {l.media_id ? t(" (media: {0}...)", l.media_id.slice(0, 8)) : ""}
                               </span>
                               <span className="flex shrink-0 gap-1">
                                 <button
                                   type="button"
                                   onClick={() => setEditingLecture(l)}
                                   className="rounded-lg border border-line bg-card p-1 text-ink"
-                                  title="Edit lecture"
+                                  title={t("Edit lecture")}
                                 >
                                   <Pencil className="h-3.5 w-3.5" />
                                 </button>
@@ -848,7 +848,7 @@ export default function InstructorStudioPage() {
                                   type="button"
                                   onClick={() => handleDeleteLecture(l)}
                                   className="rounded-lg border border-line bg-card p-1 text-danger"
-                                  title="Delete lecture"
+                                  title={t("Delete lecture")}
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
                                 </button>
@@ -866,13 +866,13 @@ export default function InstructorStudioPage() {
               {selectedCourse.sections.length > 0 ? (
                 <div className="border-t border-line pt-5">
                   <h3 className="text-sm font-bold text-muted">
-                    Add Lecture to Selected Section
+                    {t("Add Lecture to Selected Section")}
                   </h3>
 
                   <div className="mt-3 space-y-3 rounded-xl border border-dashed border-line bg-surface p-4">
                     <p className="flex items-center gap-2 text-xs font-bold">
                       <UploadCloud className="h-4 w-4 text-brand-ink" />
-                      Video Source: Upload MP4 to MinIO (HLS) OR Paste YouTube URL
+                      {t("Video Source: Upload MP4 to MinIO (HLS) OR Paste YouTube URL")}
                     </p>
                     <div className="flex flex-wrap items-center gap-3">
                       <input
@@ -889,21 +889,21 @@ export default function InstructorStudioPage() {
                         disabled={!selectedFile || uploading}
                         onClick={() => void handleUploadVideo()}
                       >
-                        {uploading ? `Uploading ${uploadPct}%` : "Upload to MinIO"}
+                        {uploading ? t("Uploading {0}%", uploadPct) : t("Upload to MinIO")}
                       </Button>
                     </div>
                     {uploading || uploadPct > 0 ? <Progress value={uploadPct} /> : null}
                     {uploadedMediaId ? (
                       <p className="flex items-center gap-1.5 font-mono text-xs text-success">
                         <CheckCircle2 className="h-4 w-4" />
-                        Ready to attach media_id: {uploadedMediaId}
+                        {t("Ready to attach media_id: {0}", uploadedMediaId)}
                       </p>
                     ) : null}
                     <div className="pt-1">
                       <Input
                         value={youtubeVideoUrl}
                         onChange={(e) => setYoutubeVideoUrl(e.target.value)}
-                        placeholder="Or paste a YouTube URL (e.g. https://www.youtube.com/watch?v=...)"
+                        placeholder={t("Or paste a YouTube URL (e.g. https://www.youtube.com/watch?v=...)")}
                         className="h-9 text-xs"
                       />
                     </div>
@@ -917,7 +917,7 @@ export default function InstructorStudioPage() {
                     >
                       {selectedCourse.sections.map((s) => (
                         <option key={s.id} value={s.id}>
-                          Section: {s.title}
+                          {t("Section: {0}", s.title)}
                         </option>
                       ))}
                     </select>
@@ -928,7 +928,7 @@ export default function InstructorStudioPage() {
                         className="sm:col-span-2"
                         value={lecTitle}
                         onChange={(e) => setLecTitle(e.target.value)}
-                        placeholder="Lecture title"
+                        placeholder={t("Lecture title")}
                       />
                       <select
                         value={lecType}
@@ -937,9 +937,9 @@ export default function InstructorStudioPage() {
                         }
                         className="h-11 rounded-xl border border-field bg-card px-2 text-sm font-semibold"
                       >
-                        <option value="VID">Video (VID)</option>
-                        <option value="ART">Article (ART)</option>
-                        <option value="QUIZ">Quiz (QUIZ)</option>
+                        <option value="VID">{t("Video (VID)")}</option>
+                        <option value="ART">{t("Article (ART)")}</option>
+                        <option value="QUIZ">{t("Quiz (QUIZ)")}</option>
                       </select>
                     </div>
 
@@ -948,7 +948,7 @@ export default function InstructorStudioPage() {
                         rows={3}
                         value={lecArticle}
                         onChange={(e) => setLecArticle(e.target.value)}
-                        placeholder="Markdown or plain text article content..."
+                        placeholder={t("Markdown or plain text article content...")}
                         className="w-full rounded-xl border border-field bg-card p-3 text-sm text-ink placeholder:text-muted focus:border-brand-ink"
                       />
                     ) : null}
@@ -963,11 +963,11 @@ export default function InstructorStudioPage() {
                         checked={lecPreview}
                         onChange={(e) => setLecPreview(e.target.checked)}
                       />
-                      Allow Free Preview
+                      {t("Allow Free Preview")}
                     </label>
 
                     <Button type="submit" variant="secondary">
-                      Attach Lecture
+                      {t("Attach Lecture")}
                     </Button>
                   </form>
                 </div>
@@ -985,7 +985,7 @@ export default function InstructorStudioPage() {
           onSaved={(updated) => {
             setEditingCourse(false);
             setSelectedCourse(updated);
-            setStatusMsg("Course details saved.");
+            setStatusMsg(t("Course details saved."));
             void loadCourses();
           }}
         />
@@ -998,7 +998,7 @@ export default function InstructorStudioPage() {
           onClose={() => setEditingLecture(null)}
           onSaved={() => {
             setEditingLecture(null);
-            void runEdit(() => reloadSelectedCourse("Lecture saved."));
+            void runEdit(() => reloadSelectedCourse(t("Lecture saved.")));
           }}
         />
       ) : null}
@@ -1007,32 +1007,32 @@ export default function InstructorStudioPage() {
       <Dialog
         open={catModalOpen}
         onClose={() => setCatModalOpen(false)}
-        title="Request a New Course Category"
+        title={t("Request a New Course Category")}
       >
         <form onSubmit={handleRequestCategory} className="space-y-4 text-sm">
           <p className="text-xs text-muted">
-            Propose a new top-level category or subcategory. Once an Admin approves it in 1 click, it immediately appears in the catalog and you can assign your course to it.
+            {t("Propose a new top-level category or subcategory. Once an Admin approves it in 1 click, it immediately appears in the catalog and you can assign your course to it.")}
           </p>
           <div>
             <label className="mb-1 block text-sm font-semibold">
-              Placement
+              {t("Placement")}
             </label>
             <select
               value={reqParentId}
               onChange={(e) => setReqParentId(e.target.value)}
               className="h-11 w-full rounded-xl border border-field bg-card px-3 text-sm"
             >
-              <option value="">New Top-Level Parent Category</option>
+              <option value="">{t("New Top-Level Parent Category")}</option>
               {categories.map((p) => (
                 <option key={p.id} value={p.id}>
-                  Subcategory under: {p.name}
+                  {t("Subcategory under: {0}", p.name)}
                 </option>
               ))}
             </select>
           </div>
           <div>
             <label className="mb-1 block text-sm font-semibold">
-              Proposed Category Name
+              {t("Proposed Category Name")}
             </label>
             <Input
               required
@@ -1040,18 +1040,18 @@ export default function InstructorStudioPage() {
               maxLength={120}
               value={reqCatName}
               onChange={(e) => setReqCatName(e.target.value)}
-              placeholder="e.g. Cybersecurity or Mobile Flutter"
+              placeholder={t("e.g. Cybersecurity or Mobile Flutter")}
             />
           </div>
           <div>
             <label className="mb-1 block text-sm font-semibold">
-              Note for Admin (Optional)
+              {t("Note for Admin (Optional)")}
             </label>
             <Input
               maxLength={500}
               value={reqReason}
               onChange={(e) => setReqReason(e.target.value)}
-              placeholder="What courses will fit in this category?"
+              placeholder={t("What courses will fit in this category?")}
             />
           </div>
           <div className="flex justify-end gap-2 pt-2">
@@ -1060,10 +1060,10 @@ export default function InstructorStudioPage() {
               variant="outline"
               onClick={() => setCatModalOpen(false)}
             >
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button type="submit" disabled={submittingCatReq}>
-              {submittingCatReq ? "Submitting..." : "Submit Request"}
+              {submittingCatReq ? t("Submitting...") : t("Submit Request")}
             </Button>
           </div>
         </form>

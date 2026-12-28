@@ -6,7 +6,9 @@ import { useSearchParams } from "next/navigation";
 import { Award, Heart, PlayCircle, Receipt } from "lucide-react";
 import { CourseCard } from "@/components/CourseCard";
 import { CourseThumbnail } from "@/components/CourseThumbnail";
-import { Badge } from "@/components/ui/badge";
+import { OrderStatusBadge } from "@/components/OrderStatusBadge";
+import { RecommendationShelf } from "@/components/RecommendationShelf";
+import { RefundDialog } from "@/components/RefundDialog";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Tabs } from "@/components/ui/tabs";
@@ -14,9 +16,11 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useWishlist } from "@/contexts/WishlistContext";
 import { apiRequest } from "@/lib/api";
 import type { EnrollmentCourseItem, OrderResponse } from "@/lib/types";
-import { formatPrice } from "@/lib/utils";
+import { formatPrice, roleLabel } from "@/lib/utils";
+import { useI18n } from "@/contexts/LanguageContext";
 
 function MyLearningContent() {
+  const { t, locale } = useI18n();
   const searchParams = useSearchParams();
   const { user, loading: authLoading } = useAuth();
   const { items: wishlistItems } = useWishlist();
@@ -26,6 +30,7 @@ function MyLearningContent() {
   const [enrollments, setEnrollments] = useState<EnrollmentCourseItem[]>([]);
   const [orders, setOrders] = useState<OrderResponse[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refundOrder, setRefundOrder] = useState<OrderResponse | null>(null);
 
   useEffect(() => {
     if (searchParams.get("tab") === "wishlist") {
@@ -56,7 +61,7 @@ function MyLearningContent() {
   if (authLoading || loading) {
     return (
       <div className="udemy-container py-16 text-sm text-muted">
-        Loading your dashboard...
+        {t("Loading your dashboard...")}
       </div>
     );
   }
@@ -64,9 +69,9 @@ function MyLearningContent() {
   if (!user && tab !== "wishlist") {
     return (
       <div className="udemy-container py-20 text-center">
-        <h1 className="text-2xl font-bold">Sign in to view your learning dashboard</h1>
+        <h1 className="text-2xl font-bold">{t("Sign in to view your learning dashboard")}</h1>
         <Link href="/login" className="mt-5 inline-block">
-          <Button>Log in</Button>
+          <Button>{t("Log in")}</Button>
         </Link>
       </div>
     );
@@ -76,11 +81,9 @@ function MyLearningContent() {
     <div>
       <section className="bg-night py-10 text-white">
         <div className="udemy-container">
-          <h1 className="text-3xl font-extrabold">My learning</h1>
+          <h1 className="text-3xl font-extrabold">{t("My learning")}</h1>
           <p className="mt-1 text-sm text-neutral-300">
-            {user
-              ? `Welcome back, ${user.full_name} (${user.role})`
-              : "Your saved wishlist courses"}
+            {user ? t("Welcome back, {0} ({1})", user.full_name, t(roleLabel(user.role))) : t("Your saved wishlist courses")}
           </p>
           <Tabs
             dark
@@ -89,11 +92,11 @@ function MyLearningContent() {
             onChange={setTab}
             tabs={[
               ...(user
-                ? [{ key: "courses", label: `All courses (${enrollments.length})` }]
+                ? [{ key: "courses", label: t("All courses ({0})", enrollments.length) }]
                 : []),
-              { key: "wishlist", label: `Wishlist (${wishlistItems.length})` },
+              { key: "wishlist", label: t("Wishlist ({0})", wishlistItems.length) },
               ...(user
-                ? [{ key: "orders", label: `Purchase History (${orders.length})` }]
+                ? [{ key: "orders", label: t("Purchase History ({0})", orders.length) }]
                 : []),
             ]}
           />
@@ -105,12 +108,12 @@ function MyLearningContent() {
           wishlistItems.length === 0 ? (
             <div className="rounded-2xl border border-line bg-surface p-12 text-center">
               <Heart className="mx-auto h-10 w-10 text-brand-ink" />
-              <p className="mt-3 font-bold">Your wishlist is empty.</p>
+              <p className="mt-3 font-bold">{t("Your wishlist is empty.")}</p>
               <p className="mt-1 text-sm text-muted">
-                Click the heart icon on any course card to save it for later.
+                {t("Click the heart icon on any course card to save it for later.")}
               </p>
               <Link href="/courses" className="mt-5 inline-block">
-                <Button>Browse courses</Button>
+                <Button>{t("Browse courses")}</Button>
               </Link>
             </div>
           ) : (
@@ -123,9 +126,9 @@ function MyLearningContent() {
         ) : tab === "courses" ? (
           enrollments.length === 0 ? (
             <div className="rounded-2xl border border-line bg-surface p-12 text-center">
-              <p className="font-bold">You are not enrolled in any courses yet.</p>
+              <p className="font-bold">{t("You are not enrolled in any courses yet.")}</p>
               <Link href="/courses" className="mt-4 inline-block">
-                <Button>Explore courses</Button>
+                <Button>{t("Explore courses")}</Button>
               </Link>
             </div>
           ) : (
@@ -147,9 +150,9 @@ function MyLearningContent() {
 
                     <div className="mt-4">
                       <div className="mb-1 flex justify-between text-xs font-bold">
-                        <span>{Math.round(enr.progress_pct)}% complete</span>
+                        <span>{t("{0}% complete", Math.round(enr.progress_pct))}</span>
                         {enr.completed_at ? (
-                          <span className="text-success">Completed</span>
+                          <span className="text-success">{t("Completed")}</span>
                         ) : null}
                       </div>
                       <Progress value={enr.progress_pct} />
@@ -159,14 +162,14 @@ function MyLearningContent() {
                       <Link href={`/learn/${enr.course_id}`} className="flex-1">
                         <Button size="sm" className="w-full">
                           <PlayCircle className="mr-1.5 h-4 w-4" />
-                          {enr.progress_pct > 0 ? "Resume" : "Start learning"}
+                          {enr.progress_pct > 0 ? t("Resume") : t("Start learning")}
                         </Button>
                       </Link>
                       {enr.certificate_code ? (
                         <Link href={`/certificates/${enr.certificate_code}`}>
                           <Button size="sm" variant="outline">
                             <Award className="mr-1 h-4 w-4 text-brand-ink" />
-                            Cert
+                            {t("Cert")}
                           </Button>
                         </Link>
                       ) : null}
@@ -179,7 +182,7 @@ function MyLearningContent() {
         ) : orders.length === 0 ? (
           <div className="rounded-2xl border border-line bg-surface p-12 text-center">
             <Receipt className="mx-auto h-10 w-10 text-muted" />
-            <p className="mt-3 font-bold">No purchases found yet.</p>
+            <p className="mt-3 font-bold">{t("No purchases found yet.")}</p>
           </div>
         ) : (
           <div className="space-y-4">
@@ -191,16 +194,14 @@ function MyLearningContent() {
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
                   <div>
                     <span className="font-mono text-xs text-muted">
-                      Order #{ord.id}
+                      {t("Order #{0}", ord.id)}
                     </span>
                     <p className="text-xs text-muted">
-                      {new Date(ord.created_at).toLocaleString()}
+                      {new Date(ord.created_at).toLocaleString(locale)}
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
-                    <Badge variant={ord.status === "PAID" ? "success" : "warning"}>
-                      {ord.status}
-                    </Badge>
+                    <OrderStatusBadge status={ord.status} />
                     <span className="text-lg font-extrabold">
                       {formatPrice(ord.total_amount)}
                     </span>
@@ -217,21 +218,56 @@ function MyLearningContent() {
                     </li>
                   ))}
                 </ul>
+                {ord.refund ? (
+                  <div className="mt-4 rounded-xl border border-line bg-surface p-3 text-sm">
+                    <p className="font-semibold">
+                      {ord.refund.status === "PENDING" ? t("Refund requested. An admin will review it.") : ord.refund.status === "APPROVED" ? t("Refund approved. You no longer have access to these courses.") : t("Refund rejected. You keep access to these courses.")}
+                    </p>
+                    {ord.refund.admin_note ? (
+                      <p className="mt-1 text-muted">{t("Admin note: {0}", ord.refund.admin_note)}</p>
+                    ) : null}
+                  </div>
+                ) : ord.can_request_refund && ord.refund_deadline ? (
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
+                    <p className="text-xs text-muted">
+                      {t("Refund available until {0}", new Date(ord.refund_deadline).toLocaleDateString(locale))}
+                    </p>
+                    <Button size="sm" variant="outline" onClick={() => setRefundOrder(ord)}>
+                      {t("Request a refund")}
+                    </Button>
+                  </div>
+                ) : null}
               </div>
             ))}
           </div>
         )}
+
+        {tab === "courses" && user?.role === "STUDENT" ? (
+          <RecommendationShelf title={t("Recommended for you")} className="mt-14" />
+        ) : null}
       </section>
+
+      {refundOrder ? (
+        <RefundDialog
+          order={refundOrder}
+          onClose={() => setRefundOrder(null)}
+          onRequested={(updated) => {
+            setOrders((list) => list.map((o) => (o.id === updated.id ? updated : o)));
+            setRefundOrder(null);
+          }}
+        />
+      ) : null}
     </div>
   );
 }
 
 export default function MyLearningPage() {
+  const { t, locale } = useI18n();
   return (
     <Suspense
       fallback={
         <div className="udemy-container py-16 text-sm text-muted">
-          Loading your dashboard...
+          {t("Loading your dashboard...")}
         </div>
       }
     >

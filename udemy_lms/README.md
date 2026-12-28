@@ -64,6 +64,22 @@ The seeded courses' images and study guides live in `infra/minio/thumbnails` and
 
 `PAYMENT_SANDBOX_MODE=true` (default) enables the no-money Sandbox payment button. Set it to `false`, together with `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`, to accept Stripe payments only. Once a webhook secret is set, unsigned webhooks are rejected.
 
+**KHQR** is set with `KHQR_MODE`:
+
+| Mode | What it does |
+| :--- | :--- |
+| `simulated` (default) | Shows a KHQR code marked DEMO with a "Simulate scan and pay" button. No real money moves. |
+| `live` | Shows a real code for `BAKONG_ACCOUNT_ID` and asks the Bakong Open API whether it was paid. Needs `BAKONG_API_TOKEN` too. |
+| `off` | Hides KHQR. |
+
+### Refunds
+
+A student can ask for a refund in **My Learning → Purchase History** within `REFUND_WINDOW_DAYS` (30) of paying. An admin approves or rejects it in **Admin Console → Refunds**. Approving removes access to the courses. The app records the refund; the money itself is returned outside the app.
+
+### Language
+
+English is the main language. The language button in the top bar switches menus, buttons and messages to Khmer, and the choice is kept in a cookie. Course titles and lessons stay in their original language. Translations are in `frontend/src/lib/locales/km.ts`, keyed by the English text; anything missing there is shown in English.
+
 ## End-to-End Integration Test
 
 Run [tests/e2e_microservices_test.py](tests/e2e_microservices_test.py) directly with Python 3.12+, `httpx`, and `ffmpeg`:
@@ -72,4 +88,5 @@ Run [tests/e2e_microservices_test.py](tests/e2e_microservices_test.py) directly 
 pip install httpx
 python tests/e2e_microservices_test.py
 python tests/e2e_rules_test.py
+python tests/e2e_features_test.py   # KHQR (simulated mode), refunds, recommendations
 ```

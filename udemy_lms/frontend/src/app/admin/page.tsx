@@ -13,6 +13,8 @@ import {
   Trash2,
   XCircle,
 } from "lucide-react";
+import { RefundQueue } from "@/components/admin/RefundQueue";
+import { OrderStatusBadge } from "@/components/OrderStatusBadge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -23,13 +25,16 @@ import { useAuth } from "@/contexts/AuthContext";
 import { ApiError, apiRequest } from "@/lib/api";
 import type {
   AdminDashboard,
+  AdminRefundItem,
   CategoryNode,
   CategoryProposalItem,
   PendingCourseItem,
 } from "@/lib/types";
 import { formatPrice, levelLabel } from "@/lib/utils";
+import { useI18n } from "@/contexts/LanguageContext";
 
 export default function AdminModerationPage() {
+  const { t, locale } = useI18n();
   const { user, loading: authLoading } = useAuth();
 
   const [activeTab, setActiveTab] = useState("moderation");
@@ -37,6 +42,8 @@ export default function AdminModerationPage() {
   const [pending, setPending] = useState<PendingCourseItem[]>([]);
   const [categories, setCategories] = useState<CategoryNode[]>([]);
   const [categoryRequests, setCategoryRequests] = useState<CategoryProposalItem[]>([]);
+
+  const [refunds, setRefunds] = useState<AdminRefundItem[]>([]);
 
   const [previewItem, setPreviewItem] = useState<PendingCourseItem | null>(null);
   const [feedback, setFeedback] = useState("");
@@ -57,19 +64,21 @@ export default function AdminModerationPage() {
 
   const loadAdminData = useCallback(async () => {
     try {
-      const [dash, pend, cats, catReqs] = await Promise.all([
+      const [dash, pend, cats, catReqs, refundList] = await Promise.all([
         apiRequest<AdminDashboard>("/admin/dashboard"),
         apiRequest<PendingCourseItem[]>("/admin/courses/pending"),
         apiRequest<CategoryNode[]>("/categories", { skipAuth: true }),
         apiRequest<CategoryProposalItem[]>("/admin/category-requests"),
+        apiRequest<AdminRefundItem[]>("/admin/refunds"),
       ]);
       setDashboard(dash);
       setPending(pend);
       setCategories(cats);
       setCategoryRequests(catReqs);
+      setRefunds(refundList);
     } catch (err) {
       setErrorMsg(
-        err instanceof ApiError ? err.detail : "Failed to load admin metrics."
+        err instanceof ApiError ? t(err.detail) : t("Failed to load admin metrics.")
       );
     }
   }, []);
@@ -99,13 +108,11 @@ export default function AdminModerationPage() {
       setPreviewItem(null);
       setFeedback("");
       setStatusMsg(
-        action === "APPROVE"
-          ? "Course approved and published to catalog!"
-          : "Course returned to instructor as DRAFT with feedback."
+        action === "APPROVE" ? t("Course approved and published to catalog!") : t("Course returned to instructor as DRAFT with feedback.")
       );
       await loadAdminData();
     } catch (err) {
-      setErrorMsg(err instanceof ApiError ? err.detail : "Review action failed.");
+      setErrorMsg(err instanceof ApiError ? t(err.detail) : t("Review action failed."));
     } finally {
       setBusyId(null);
     }
@@ -126,11 +133,11 @@ export default function AdminModerationPage() {
         }),
       });
       setNewCatName("");
-      setStatusMsg(`Category "${newCatName.trim()}" created and published!`);
+      setStatusMsg(t("Category \"{0}\" created and published!", newCatName.trim()));
       await loadAdminData();
     } catch (err) {
       setErrorMsg(
-        err instanceof ApiError ? err.detail : "Could not create category."
+        err instanceof ApiError ? t(err.detail) : t("Could not create category.")
       );
     } finally {
       setCreatingCat(false);
@@ -149,11 +156,11 @@ export default function AdminModerationPage() {
       });
       setEditingCat(null);
       setRenameValue("");
-      setStatusMsg("Category renamed successfully.");
+      setStatusMsg(t("Category renamed successfully."));
       await loadAdminData();
     } catch (err) {
       setErrorMsg(
-        err instanceof ApiError ? err.detail : "Could not rename category."
+        err instanceof ApiError ? t(err.detail) : t("Could not rename category.")
       );
     }
   };
@@ -166,11 +173,11 @@ export default function AdminModerationPage() {
       await apiRequest(`/admin/categories/${catId}`, {
         method: "DELETE",
       });
-      setStatusMsg(`Deleted category "${catName}".`);
+      setStatusMsg(t("Deleted category \"{0}\".", catName));
       await loadAdminData();
     } catch (err) {
       setErrorMsg(
-        err instanceof ApiError ? err.detail : "Could not delete category."
+        err instanceof ApiError ? t(err.detail) : t("Could not delete category.")
       );
     } finally {
       setBusyId(null);
@@ -199,16 +206,12 @@ export default function AdminModerationPage() {
         }
       );
       setStatusMsg(
-        action === "APPROVE"
-          ? `Approved & created category "${reviewed.name}"!`
-          : `Declined category request "${reviewed.name}".`
+        action === "APPROVE" ? t("Approved & created category \"{0}\"!", reviewed.name) : t("Declined category request \"{0}\".", reviewed.name)
       );
       await loadAdminData();
     } catch (err) {
       setErrorMsg(
-        err instanceof ApiError
-          ? err.detail
-          : "Could not process category request."
+        err instanceof ApiError ? t(err.detail) : t("Could not process category request.")
       );
     } finally {
       setBusyId(null);
@@ -216,19 +219,19 @@ export default function AdminModerationPage() {
   };
 
   if (authLoading) {
-    return <div className="udemy-container py-16 text-sm">Loading...</div>;
+    return <div className="udemy-container py-16 text-sm">{t("Loading...")}</div>;
   }
 
   if (!user || user.role !== "ADMIN") {
     return (
       <div className="udemy-container py-20 text-center">
         <ShieldAlert className="mx-auto h-12 w-12 text-danger" />
-        <h1 className="mt-3 text-2xl font-bold">Admin Console Access Required</h1>
+        <h1 className="mt-3 text-2xl font-bold">{t("Admin Console Access Required")}</h1>
         <p className="mt-2 text-sm text-muted">
-          Sign in with an Admin account (admin@udemy-clone.local) to review pending courses, categories, and platform revenue.
+          {t("Sign in with an Admin account (admin@udemy-clone.local) to review pending courses, categories, and platform revenue.")}
         </p>
         <Link href="/login" className="mt-5 inline-block">
-          <Button>Log in as Admin</Button>
+          <Button>{t("Log in as Admin")}</Button>
         </Link>
       </div>
     );
@@ -238,9 +241,9 @@ export default function AdminModerationPage() {
 
   return (
     <div className="udemy-container py-10">
-      <h1 className="text-3xl font-extrabold">Admin Console</h1>
+      <h1 className="text-3xl font-extrabold">{t("Admin Console")}</h1>
       <p className="mt-1 text-sm text-muted">
-        Moderate courses, manage catalog categories &amp; instructor requests, and monitor real-time platform GMV.
+        {t("Moderate courses, manage catalog categories & instructor requests, and monitor real-time platform GMV.")}
       </p>
 
       {statusMsg ? (
@@ -259,7 +262,7 @@ export default function AdminModerationPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center justify-between text-sm text-muted">
-              <span>Gross Merchandise Value</span>
+              <span>{t("Gross Merchandise Value")}</span>
               <DollarSign className="h-4 w-4 text-brand-ink" />
             </CardTitle>
           </CardHeader>
@@ -267,19 +270,24 @@ export default function AdminModerationPage() {
             <p className="text-2xl font-extrabold">
               {formatPrice(dashboard?.gmv ?? 0)}
             </p>
+            {dashboard && dashboard.total_refunded > 0 ? (
+              <p className="mt-1 text-xs text-muted">
+                {t("Refunded: {0}", formatPrice(dashboard.total_refunded))}
+              </p>
+            ) : null}
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center justify-between text-sm text-muted">
-              <span>Paid Orders / Enrollments</span>
+              <span>{t("Paid Orders / Enrollments")}</span>
               <ShoppingBag className="h-4 w-4 text-brand-ink" />
             </CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-2xl font-extrabold">
-              {dashboard?.total_paid_orders ?? 0} ({dashboard?.total_items_sold ?? 0} items)
+              {t("{0} ({1} items)", dashboard?.total_paid_orders ?? 0, dashboard?.total_items_sold ?? 0)}
             </p>
           </CardContent>
         </Card>
@@ -287,7 +295,7 @@ export default function AdminModerationPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center justify-between text-sm text-muted">
-              <span>Platform Net Revenue</span>
+              <span>{t("Platform Net Revenue")}</span>
               <DollarSign className="h-4 w-4 text-success" />
             </CardTitle>
           </CardHeader>
@@ -301,7 +309,7 @@ export default function AdminModerationPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center justify-between text-sm text-muted">
-              <span>Instructor Payouts</span>
+              <span>{t("Instructor Payouts")}</span>
               <DollarSign className="h-4 w-4 text-rating" />
             </CardTitle>
           </CardHeader>
@@ -321,11 +329,15 @@ export default function AdminModerationPage() {
         tabs={[
           {
             key: "moderation",
-            label: `Courses & Orders (${pending.length} pending)`,
+            label: t("Courses & Orders ({0} pending)", pending.length),
           },
           {
             key: "categories",
-            label: `Categories & Requests (${pendingCatReqs.length} requests)`,
+            label: t("Categories & Requests ({0} requests)", pendingCatReqs.length),
+          },
+          {
+            key: "refunds",
+            label: t("Refunds ({0} waiting)", refunds.filter((r) => r.status === "PENDING").length),
           },
         ]}
       />
@@ -335,12 +347,12 @@ export default function AdminModerationPage() {
           {/* Pending Course Review Queue */}
           <section className="mt-8">
             <h2 className="text-xl font-bold">
-              Pending Course Moderation Queue ({pending.length})
+              {t("Pending Course Moderation Queue ({0})", pending.length)}
             </h2>
 
             {pending.length === 0 ? (
               <div className="mt-4 rounded-2xl border border-line bg-surface p-8 text-center text-sm text-muted">
-                All caught up! No courses are currently awaiting review.
+                {t("All caught up! No courses are currently awaiting review.")}
               </div>
             ) : (
               <div className="mt-4 space-y-4">
@@ -351,16 +363,14 @@ export default function AdminModerationPage() {
                   >
                     <div>
                       <div className="flex items-center gap-2">
-                        <Badge variant="warning">PENDING REVIEW</Badge>
+                        <Badge variant="warning">{t("PENDING REVIEW")}</Badge>
                         <span className="text-xs text-muted">
-                          {item.category.name} • {levelLabel(item.level)}
+                          {t(item.category.name)} • {t(levelLabel(item.level))}
                         </span>
                       </div>
                       <h3 className="mt-2 text-lg font-bold">{item.title}</h3>
                       <p className="mt-1 text-xs text-muted">
-                        Instructor: <strong>{item.instructor.full_name}</strong> •{" "}
-                        {item.total_sections} sections • {item.total_lectures} lectures •{" "}
-                        {formatPrice(item.price)}
+                        {t("Instructor:")}{" "}<strong>{item.instructor.full_name}</strong>{" "}{t("• {0} sections • {1} lectures • {2}", item.total_sections, item.total_lectures, formatPrice(item.price))}
                       </p>
                     </div>
 
@@ -373,14 +383,14 @@ export default function AdminModerationPage() {
                           setFeedback("");
                         }}
                       >
-                        <Eye className="mr-1.5 h-4 w-4" /> Preview
+                        <Eye className="mr-1.5 h-4 w-4" />{" "}{t("Preview")}
                       </Button>
                       <Button
                         size="sm"
                         disabled={busyId === item.id}
                         onClick={() => void handleReview(item.id, "APPROVE")}
                       >
-                        <CheckCircle className="mr-1.5 h-4 w-4" /> Approve
+                        <CheckCircle className="mr-1.5 h-4 w-4" />{" "}{t("Approve")}
                       </Button>
                       <Button
                         size="sm"
@@ -394,7 +404,7 @@ export default function AdminModerationPage() {
                           )
                         }
                       >
-                        <XCircle className="mr-1.5 h-4 w-4" /> Reject
+                        <XCircle className="mr-1.5 h-4 w-4" />{" "}{t("Reject")}
                       </Button>
                     </div>
                   </div>
@@ -406,22 +416,22 @@ export default function AdminModerationPage() {
           {/* Recent Paid Orders */}
           <section className="mt-10">
             <h2 className="text-xl font-bold">
-              Recent Orders ({dashboard?.recent_orders.length ?? 0})
+              {t("Recent Orders ({0})", dashboard?.recent_orders.length ?? 0)}
             </h2>
             {!dashboard || dashboard.recent_orders.length === 0 ? (
               <div className="mt-4 rounded-2xl border border-line bg-surface p-8 text-center text-sm text-muted">
-                No paid orders recorded yet.
+                {t("No paid orders recorded yet.")}
               </div>
             ) : (
               <div className="mt-4 overflow-x-auto rounded-2xl border border-line bg-card">
                 <table className="w-full text-left text-sm">
                   <thead className="border-b border-line bg-surface text-xs text-muted">
                     <tr>
-                      <th className="px-4 py-3">Order ID</th>
-                      <th className="px-4 py-3">Courses</th>
-                      <th className="px-4 py-3">Status</th>
-                      <th className="px-4 py-3 text-right">Amount</th>
-                      <th className="px-4 py-3 text-right">Date</th>
+                      <th className="px-4 py-3">{t("Order ID")}</th>
+                      <th className="px-4 py-3">{t("Courses")}</th>
+                      <th className="px-4 py-3">{t("Status")}</th>
+                      <th className="px-4 py-3 text-right">{t("Amount")}</th>
+                      <th className="px-4 py-3 text-right">{t("Date")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line">
@@ -436,22 +446,20 @@ export default function AdminModerationPage() {
                               {it.course_title}{" "}
                               {it.coupon_code ? (
                                 <span className="font-mono text-brand-ink">
-                                  ({it.coupon_code} • {it.instructor_share_pct}% split)
+                                  {t("({0} • {1}% split)", it.coupon_code, it.instructor_share_pct)}
                                 </span>
                               ) : null}
                             </div>
                           ))}
                         </td>
                         <td className="px-4 py-3">
-                          <Badge variant={ord.status === "PAID" ? "success" : "warning"}>
-                            {ord.status}
-                          </Badge>
+                          <OrderStatusBadge status={ord.status} />
                         </td>
                         <td className="px-4 py-3 text-right font-bold">
                           {formatPrice(ord.total_amount)}
                         </td>
                         <td className="px-4 py-3 text-right text-xs text-muted">
-                          {new Date(ord.created_at).toLocaleDateString()}
+                          {new Date(ord.created_at).toLocaleDateString(locale)}
                         </td>
                       </tr>
                     ))}
@@ -461,16 +469,25 @@ export default function AdminModerationPage() {
             )}
           </section>
         </>
+      ) : activeTab === "refunds" ? (
+        <RefundQueue
+          refunds={refunds}
+          onReviewed={(message) => {
+            setErrorMsg(null);
+            setStatusMsg(message);
+            void loadAdminData();
+          }}
+        />
       ) : (
         <div className="mt-8 space-y-10">
           {/* 1. Instructor Category Requests Queue */}
           <section>
             <h2 className="text-xl font-bold">
-              Instructor Category Requests ({pendingCatReqs.length} pending)
+              {t("Instructor Category Requests ({0} pending)", pendingCatReqs.length)}
             </h2>
             {pendingCatReqs.length === 0 ? (
               <div className="mt-4 rounded-2xl border border-line bg-surface p-6 text-center text-sm text-muted">
-                No pending category requests from instructors right now.
+                {t("No pending category requests from instructors right now.")}
               </div>
             ) : (
               <div className="mt-4 space-y-3">
@@ -481,19 +498,17 @@ export default function AdminModerationPage() {
                   >
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <Badge variant="warning">CATEGORY REQUEST</Badge>
+                        <Badge variant="warning">{t("CATEGORY REQUEST")}</Badge>
                         <span className="text-xs text-muted">
-                          {req.parent_name
-                            ? `Subcategory under "${req.parent_name}"`
-                            : "New Top-Level Parent Category"}
+                          {req.parent_name ? t("Subcategory under \"{0}\"", req.parent_name) : t("New Top-Level Parent Category")}
                         </span>
                       </div>
                       <h3 className="mt-1.5 text-lg font-bold">
                         {req.parent_name ? `${req.parent_name} › ${req.name}` : req.name}
                       </h3>
                       <p className="mt-1 text-xs text-muted">
-                        Requested by{" "}
-                        <strong>{req.instructor?.full_name ?? "Instructor"}</strong>
+                        {t("Requested by")}{" "}
+                        <strong>{req.instructor?.full_name ?? t("Instructor")}</strong>
                         {req.reason ? ` — "${req.reason}"` : ""}
                       </p>
                     </div>
@@ -505,7 +520,7 @@ export default function AdminModerationPage() {
                           void handleReviewCategoryRequest(req.id, "APPROVE")
                         }
                       >
-                        <CheckCircle className="mr-1.5 h-4 w-4" /> Approve &amp; Create
+                        <CheckCircle className="mr-1.5 h-4 w-4" />{" "}{t("Approve & Create")}
                       </Button>
                       <Button
                         size="sm"
@@ -515,7 +530,7 @@ export default function AdminModerationPage() {
                           void handleReviewCategoryRequest(req.id, "REJECT")
                         }
                       >
-                        <XCircle className="mr-1.5 h-4 w-4" /> Decline
+                        <XCircle className="mr-1.5 h-4 w-4" />{" "}{t("Decline")}
                       </Button>
                     </div>
                   </div>
@@ -530,32 +545,32 @@ export default function AdminModerationPage() {
               <div className="rounded-2xl border border-line bg-card p-5">
                 <h2 className="flex items-center gap-2 text-lg font-bold">
                   <FolderPlus className="h-5 w-5 text-brand-ink" />
-                  Create Category or Subcategory
+                  {t("Create Category or Subcategory")}
                 </h2>
                 <p className="mt-1 text-xs text-muted">
-                  Add a new top-level navbar category or a subcategory under an existing parent.
+                  {t("Add a new top-level navbar category or a subcategory under an existing parent.")}
                 </p>
                 <form onSubmit={handleCreateCategory} className="mt-4 space-y-3">
                   <div>
                     <label className="mb-1 block text-sm font-semibold">
-                      Placement
+                      {t("Placement")}
                     </label>
                     <select
                       value={newCatParentId}
                       onChange={(e) => setNewCatParentId(e.target.value)}
                       className="h-11 w-full rounded-xl border border-field bg-card px-3 text-sm"
                     >
-                      <option value="">Top-Level Parent Category</option>
+                      <option value="">{t("Top-Level Parent Category")}</option>
                       {categories.map((parent) => (
                         <option key={parent.id} value={parent.id}>
-                          Subcategory under: {parent.name}
+                          {t("Subcategory under: {0}", parent.name)}
                         </option>
                       ))}
                     </select>
                   </div>
                   <div>
                     <label className="mb-1 block text-sm font-semibold">
-                      Category Name
+                      {t("Category Name")}
                     </label>
                     <Input
                       required
@@ -563,11 +578,11 @@ export default function AdminModerationPage() {
                       maxLength={120}
                       value={newCatName}
                       onChange={(e) => setNewCatName(e.target.value)}
-                      placeholder="e.g. Cybersecurity or Flutter & Dart"
+                      placeholder={t("e.g. Cybersecurity or Flutter & Dart")}
                     />
                   </div>
                   <Button type="submit" className="w-full" disabled={creatingCat}>
-                    {creatingCat ? "Creating..." : "Create Category"}
+                    {creatingCat ? t("Creating...") : t("Create Category")}
                   </Button>
                 </form>
               </div>
@@ -576,7 +591,7 @@ export default function AdminModerationPage() {
             <div className="lg:col-span-7">
               <div className="rounded-2xl border border-line bg-card p-5">
                 <h2 className="text-lg font-bold">
-                  Catalog Category Tree ({categories.length} top-level)
+                  {t("Catalog Category Tree ({0} top-level)", categories.length)}
                 </h2>
                 <div className="mt-4 space-y-3">
                   {categories.map((parent) => (
@@ -587,7 +602,7 @@ export default function AdminModerationPage() {
                       <div className="flex items-center justify-between gap-2">
                         <div>
                           <span className="text-sm font-extrabold text-ink">
-                            {parent.name}
+                            {t(parent.name)}
                           </span>
                           <span className="ml-2 font-mono text-xs text-muted">
                             /{parent.slug}
@@ -600,7 +615,7 @@ export default function AdminModerationPage() {
                               setEditingCat({ id: parent.id, name: parent.name });
                               setRenameValue(parent.name);
                             }}
-                            title="Rename category"
+                            title={t("Rename category")}
                             className="rounded-lg border border-line bg-card p-1.5 text-ink hover:border-field"
                           >
                             <Pencil className="h-3.5 w-3.5" />
@@ -611,7 +626,7 @@ export default function AdminModerationPage() {
                             onClick={() =>
                               void handleDeleteCategory(parent.id, parent.name)
                             }
-                            title="Delete category (only if empty)"
+                            title={t("Delete category (only if empty)")}
                             className="rounded-lg border border-line bg-card p-1.5 text-danger hover:border-danger/40"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -628,7 +643,7 @@ export default function AdminModerationPage() {
                             >
                               <div>
                                 <span className="font-semibold text-ink">
-                                  {sub.name}
+                                  {t(sub.name)}
                                 </span>
                                 <span className="ml-2 font-mono text-muted">
                                   /{sub.slug}
@@ -641,7 +656,7 @@ export default function AdminModerationPage() {
                                     setEditingCat({ id: sub.id, name: sub.name });
                                     setRenameValue(sub.name);
                                   }}
-                                  title="Rename subcategory"
+                                  title={t("Rename subcategory")}
                                   className="p-1 text-muted hover:text-ink"
                                 >
                                   <Pencil className="h-3.5 w-3.5" />
@@ -652,7 +667,7 @@ export default function AdminModerationPage() {
                                   onClick={() =>
                                     void handleDeleteCategory(sub.id, sub.name)
                                   }
-                                  title="Delete subcategory"
+                                  title={t("Delete subcategory")}
                                   className="p-1 text-muted hover:text-danger"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
@@ -663,7 +678,7 @@ export default function AdminModerationPage() {
                         </ul>
                       ) : (
                         <p className="mt-2 text-xs text-muted">
-                          No subcategories yet.
+                          {t("No subcategories yet.")}
                         </p>
                       )}
                     </div>
@@ -679,33 +694,33 @@ export default function AdminModerationPage() {
       <Dialog
         open={previewItem !== null}
         onClose={() => setPreviewItem(null)}
-        title={previewItem ? `Review: ${previewItem.title}` : "Course Preview"}
+        title={previewItem ? t("Review: {0}", previewItem.title) : t("Course Preview")}
       >
         {previewItem ? (
           <div className="space-y-4 text-sm">
             <p className="text-muted">{previewItem.subtitle}</p>
             <div className="grid grid-cols-2 gap-3 rounded-xl border border-line bg-surface p-4 text-xs">
               <div>
-                <strong>Instructor:</strong> {previewItem.instructor.full_name}
+                <strong>{t("Instructor:")}</strong> {previewItem.instructor.full_name}
               </div>
               <div>
-                <strong>Price:</strong> {formatPrice(previewItem.price)}
+                <strong>{t("Price:")}</strong> {formatPrice(previewItem.price)}
               </div>
               <div>
-                <strong>Sections:</strong> {previewItem.total_sections}
+                <strong>{t("Sections:")}</strong> {previewItem.total_sections}
               </div>
               <div>
-                <strong>Lectures:</strong> {previewItem.total_lectures}
+                <strong>{t("Lectures:")}</strong> {previewItem.total_lectures}
               </div>
             </div>
             <div>
               <label className="mb-1 block text-sm font-semibold">
-                Reviewer Feedback
+                {t("Reviewer Feedback")}
               </label>
               <Input
                 value={feedback}
                 onChange={(e) => setFeedback(e.target.value)}
-                placeholder="Optional approval note or required rejection feedback..."
+                placeholder={t("Optional approval note or required rejection feedback...")}
               />
             </div>
             <div className="flex justify-end gap-2 pt-2">
@@ -720,7 +735,7 @@ export default function AdminModerationPage() {
                   )
                 }
               >
-                Reject to Draft
+                {t("Reject to Draft")}
               </Button>
               <Button
                 disabled={busyId === previewItem.id}
@@ -728,7 +743,7 @@ export default function AdminModerationPage() {
                   void handleReview(previewItem.id, "APPROVE", feedback)
                 }
               >
-                Approve &amp; Publish
+                {t("Approve & Publish")}
               </Button>
             </div>
           </div>
@@ -739,12 +754,12 @@ export default function AdminModerationPage() {
       <Dialog
         open={editingCat !== null}
         onClose={() => setEditingCat(null)}
-        title={editingCat ? `Rename "${editingCat.name}"` : "Rename Category"}
+        title={editingCat ? t("Rename \"{0}\"", editingCat.name) : t("Rename Category")}
       >
         <form onSubmit={handleRenameCategory} className="space-y-4 text-sm">
           <div>
             <label className="mb-1 block text-sm font-semibold">
-              New Category Name
+              {t("New Category Name")}
             </label>
             <Input
               required
@@ -760,9 +775,9 @@ export default function AdminModerationPage() {
               variant="outline"
               onClick={() => setEditingCat(null)}
             >
-              Cancel
+              {t("Cancel")}
             </Button>
-            <Button type="submit">Save Name</Button>
+            <Button type="submit">{t("Save Name")}</Button>
           </div>
         </form>
       </Dialog>

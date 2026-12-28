@@ -1,7 +1,7 @@
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -40,6 +40,12 @@ async def get_admin_dashboard(
             )
             instructor_payout_total += share
 
+    total_refunded = await db.scalar(
+        select(func.coalesce(func.sum(Order.total_amount), 0)).where(
+            Order.status == OrderStatus.REFUND
+        )
+    )
+
     gmv = quantize_money(gmv)
     instructor_payout_total = quantize_money(instructor_payout_total)
     platform_net_revenue = quantize_money(gmv - instructor_payout_total)
@@ -50,6 +56,7 @@ async def get_admin_dashboard(
         total_items_sold=total_items_sold,
         instructor_payout_total=instructor_payout_total,
         platform_net_revenue=platform_net_revenue,
+        total_refunded=quantize_money(Decimal(total_refunded or 0)),
         currency="USD",
         recent_orders=[OrderResponse.model_validate(o) for o in paid_orders[:20]],
     )
