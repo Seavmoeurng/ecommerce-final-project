@@ -83,7 +83,7 @@ export function Navbar() {
           </Link>
 
           <div
-            className="relative hidden md:block"
+            className="relative hidden lg:block"
             onMouseEnter={() => setCatOpen(true)}
             onMouseLeave={() => setCatOpen(false)}
           >
@@ -128,7 +128,7 @@ export function Navbar() {
           </div>
         </div>
 
-        <form onSubmit={handleSearch} className="relative hidden flex-1 max-w-xl sm:block">
+        <form onSubmit={handleSearch} className="relative hidden min-w-0 max-w-xl flex-1 sm:block">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
           <input
             type="search"
@@ -208,6 +208,8 @@ export function Navbar() {
             <div className="flex items-center gap-2">
               <Link
                 href="/my-learning"
+                aria-label={user.full_name}
+                title={user.full_name}
                 className="flex items-center gap-2 border border-line bg-surface rounded-full px-3 py-1.5 text-xs font-bold text-ink transition-colors hover:bg-hover"
               >
                 {user.avatar_url ? (
@@ -221,7 +223,7 @@ export function Navbar() {
                 ) : (
                   <UserIcon className="h-3.5 w-3.5" />
                 )}
-                <span className="hidden max-w-[110px] truncate md:inline">
+                <span className="hidden max-w-[110px] truncate xl:inline">
                   {user.full_name}
                 </span>
               </Link>
@@ -243,7 +245,7 @@ export function Navbar() {
                   {t("Log in")}
                 </Button>
               </Link>
-              <Link href="/register" className="hidden sm:inline-block">
+              <Link href="/register" className="hidden md:inline-block">
                 <Button variant="secondary" size="sm">
                   {t("Sign up")}
                 </Button>
@@ -297,7 +299,7 @@ export function Navbar() {
             <ThemeToggle showLabel className="-ml-2 rounded-xl text-sm font-semibold sm:hidden" />
 
             {categories.length > 0 ? (
-              <div className="md:hidden">
+              <div className="lg:hidden">
                 <p className="text-sm font-semibold text-muted">{t("Categories")}</p>
                 <ul className="mt-1 text-sm">
                   {categories.map((cat) => (
