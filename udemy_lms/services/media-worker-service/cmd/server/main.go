@@ -31,7 +31,10 @@ import (
 const serviceName = "media-worker-service"
 
 func main() {
-	cfg := config.Load()
+	cfg, err := config.Load()
+	if err != nil {
+		log.Fatalf("[%s] %v", serviceName, err)
+	}
 
 	minioStorage, err := storage.NewMinIOStorage(cfg)
 	if err != nil {
@@ -60,7 +63,10 @@ func main() {
 		log.Fatalf("[%s] failed to listen on gRPC port %s: %v", serviceName, cfg.GRPCPort, err)
 	}
 
-	grpcServer := grpc.NewServer()
+	grpcServer := grpc.NewServer(
+		grpc.UnaryInterceptor(grpcapi.UnaryAuth(cfg.InternalAPIToken)),
+		grpc.StreamInterceptor(grpcapi.StreamAuth(cfg.InternalAPIToken)),
+	)
 	mediav1.RegisterMediaServiceServer(grpcServer, grpcapi.NewMediaServer(minioStorage, redisStore, hlsSigner))
 
 	healthServer := health.NewServer()
@@ -69,7 +75,7 @@ func main() {
 	grpc_health_v1.RegisterHealthServer(grpcServer, healthServer)
 	reflection.Register(grpcServer)
 
-	httpHandler := httpapi.NewServer(cfg, minioStorage, rabbitClient, redisStore, hlsSigner, entitlement.NewClient(cfg.CatalogServiceURL)).Handler()
+	httpHandler := httpapi.NewServer(cfg, minioStorage, rabbitClient, redisStore, hlsSigner, entitlement.NewClient(cfg.CatalogServiceURL, cfg.InternalAPIToken)).Handler()
 	httpServer := &http.Server{
 		Addr:              ":" + cfg.HTTPPort,
 		Handler:           httpHandler,

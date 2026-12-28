@@ -8,6 +8,7 @@ from sqlalchemy.orm import selectinload
 from app.core.auth import CurrentUser, get_current_user, require_instructor_or_admin
 from app.core.clients import fetch_course, fetch_lecture_owner
 from app.core.exceptions import ProblemException
+from app.core.internal_auth import require_internal_token
 from app.core.media_client import fetch_signed_stream_url
 from app.core.progress_service import extract_lecture_ids, update_lecture_progress_and_certificate
 from app.db.session import get_db
@@ -77,7 +78,11 @@ async def get_my_enrollments(
     return items
 
 
-@router.get("/internal/users/{user_id}/courses", response_model=list[uuid.UUID])
+@router.get(
+    "/internal/users/{user_id}/courses",
+    response_model=list[uuid.UUID],
+    dependencies=[Depends(require_internal_token)],
+)
 async def get_internal_user_courses(
     user_id: uuid.UUID, db: AsyncSession = Depends(get_db)
 ) -> list[uuid.UUID]:

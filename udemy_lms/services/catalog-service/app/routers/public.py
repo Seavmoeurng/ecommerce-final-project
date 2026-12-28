@@ -10,6 +10,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core.exceptions import ProblemException
 from app.core.identity_client import get_instructor_info
+from app.core.internal_auth import require_internal_token
 from app.core.redis_client import (
     CATEGORIES_CACHE_KEY,
     CATEGORIES_TTL_SECONDS,
@@ -286,7 +287,11 @@ async def get_course_by_slug(
     return detail
 
 
-@router.get("/internal/courses/{course_id}", response_model=InternalCourseResponse)
+@router.get(
+    "/internal/courses/{course_id}",
+    response_model=InternalCourseResponse,
+    dependencies=[Depends(require_internal_token)],
+)
 async def get_internal_course(
     course_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
@@ -336,7 +341,11 @@ async def get_internal_course(
     )
 
 
-@router.get("/internal/lectures/{lecture_id}", response_model=InternalLectureResponse)
+@router.get(
+    "/internal/lectures/{lecture_id}",
+    response_model=InternalLectureResponse,
+    dependencies=[Depends(require_internal_token)],
+)
 async def get_internal_lecture(
     lecture_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
@@ -358,7 +367,11 @@ async def get_internal_lecture(
     return InternalLectureResponse(id=lecture_id, course_id=row[0], instructor_id=row[1])
 
 
-@router.get("/internal/media/{media_id}", response_model=InternalMediaResponse)
+@router.get(
+    "/internal/media/{media_id}",
+    response_model=InternalMediaResponse,
+    dependencies=[Depends(require_internal_token)],
+)
 async def get_internal_media(
     media_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),

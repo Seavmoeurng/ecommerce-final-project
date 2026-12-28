@@ -1,5 +1,6 @@
 """Course recommendations from what the visitor owns, saved and rates highly. No AI service needed."""
 
+import asyncio
 import math
 import uuid
 from collections.abc import Iterable
@@ -14,7 +15,9 @@ from sqlalchemy.orm import selectinload
 from app.core.auth import bearer_scheme, get_current_user
 from app.core.config import get_settings
 from app.core.exceptions import ProblemException
+from app.core.http_client import get_http_client
 from app.core.identity_client import get_instructor_info
+from app.core.internal_auth import internal_headers
 from app.db.session import get_db
 from app.models.catalog import Course, CourseStatus, WishlistItem
 from app.schemas.catalog import CourseListItem, RecommendationItem
@@ -91,8 +94,7 @@ async def _owned_course_ids(user_id: uuid.UUID) -> set[uuid.UUID]:
     """Enrolments belong to the learning service. Without it, show general suggestions."""
     url = f"{get_settings().learning_service_url.rstrip('/')}/api/v1/internal/users/{user_id}/courses"
     try:
-        async with httpx.AsyncClient(timeout=3.0) as client:
-            resp = await client.get(url)
+        resp = await get_http_client().get(url, headers=internal_headers())
         if resp.status_code == 200:
             return {uuid.UUID(cid) for cid in resp.json()}
     except (httpx.HTTPError, ValueError):
@@ -103,10 +105,15 @@ async def _owned_course_ids(user_id: uuid.UUID) -> set[uuid.UUID]:
 async def _to_items(
     ranked: list[tuple[Course, str, Course | None]], limit: int
 ) -> list[RecommendationItem]:
+    shown = ranked[:limit]
+    instructor_ids = list({course.instructor_id for course, _, _ in shown})
+    infos = await asyncio.gather(*(get_instructor_info(iid) for iid in instructor_ids))
+    names = {iid: info.get("full_name") for iid, info in zip(instructor_ids, infos, strict=True)}
+
     items: list[RecommendationItem] = []
-    for course, reason, source in ranked[:limit]:
+    for course, reason, source in shown:
         item = CourseListItem.model_validate(course)
-        item.instructor_name = (await get_instructor_info(course.instructor_id)).get("full_name")
+        item.instructor_name = names[course.instructor_id]
         items.append(
             RecommendationItem(
                 course=item, reason=reason, based_on_title=source.title if source else None

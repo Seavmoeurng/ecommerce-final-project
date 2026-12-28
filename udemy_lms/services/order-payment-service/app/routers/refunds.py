@@ -11,7 +11,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core.auth import CurrentUser, require_admin, require_student
 from app.core.config import get_settings
-from app.core.events import order_event_publisher
+from app.core.events import enqueue_outbox_event, outbox_relay
 from app.core.exceptions import ProblemException
 from app.db.session import get_db
 from app.models.order import Order, OrderItem, OrderStatus, RefundRequest, RefundStatus
@@ -119,13 +119,6 @@ async def review_refund(
             title="Unprocessable Entity",
             detail="Tell the student why the refund is rejected.",
         )
-    # Access is removed by an event, so do not approve while the event cannot be sent.
-    if payload.action == "APPROVE" and not await order_event_publisher.ensure_connected():
-        raise ProblemException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            title="Service Unavailable",
-            detail="Refunds cannot be approved right now. Try again in a moment.",
-        )
 
     # The row lock makes a second admin wait, then see the first decision.
     refund = (
@@ -171,14 +164,20 @@ async def review_refund(
             .scalars()
             .all()
         )
-        user_id = str(order.user_id)
-        await db.commit()
-        await order_event_publisher.publish_order_refunded(
-            order_id=str(refund.order_id),
-            user_id=user_id,
-            course_ids=[str(cid) for cid in course_ids],
-            revoked_course_ids=[str(cid) for cid in course_ids - still_owned],
+        # course_ids: everything in the order. revoked_course_ids: courses no longer owned.
+        enqueue_outbox_event(
+            db,
+            "OrderRefunded",
+            "order.refunded",
+            {
+                "order_id": str(order.id),
+                "user_id": str(order.user_id),
+                "course_ids": [str(cid) for cid in course_ids],
+                "revoked_course_ids": [str(cid) for cid in course_ids - still_owned],
+            },
         )
+        await db.commit()
+        outbox_relay.wake()
 
     row = (
         await db.execute(

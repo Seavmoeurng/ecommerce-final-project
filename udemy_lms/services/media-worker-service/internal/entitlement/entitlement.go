@@ -38,12 +38,14 @@ func (m Media) Allows(claims *auth.Claims) bool {
 
 type Client struct {
 	baseURL string
+	token   string
 	http    *http.Client
 }
 
-func NewClient(catalogURL string) *Client {
+func NewClient(catalogURL, internalToken string) *Client {
 	return &Client{
 		baseURL: strings.TrimRight(catalogURL, "/"),
+		token:   internalToken,
 		http:    &http.Client{Timeout: 5 * time.Second},
 	}
 }
@@ -53,6 +55,7 @@ func (c *Client) Lookup(ctx context.Context, mediaID string) (Media, error) {
 	if err != nil {
 		return Media{}, err
 	}
+	req.Header.Set("X-Internal-Token", c.token)
 	resp, err := c.http.Do(req)
 	if err != nil {
 		return Media{}, err

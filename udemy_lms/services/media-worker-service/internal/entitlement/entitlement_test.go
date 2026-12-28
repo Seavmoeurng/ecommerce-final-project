@@ -35,6 +35,10 @@ func TestAllows(t *testing.T) {
 
 func TestLookup(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("X-Internal-Token") != "secret" {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
 		switch r.URL.Path {
 		case "/api/v1/internal/media/known":
 			_, _ = w.Write([]byte(`{"media_id":"known","instructor_ids":["owner"],"is_public_preview":true}`))
@@ -45,7 +49,7 @@ func TestLookup(t *testing.T) {
 		}
 	}))
 	defer srv.Close()
-	client := NewClient(srv.URL + "/")
+	client := NewClient(srv.URL+"/", "secret")
 
 	media, err := client.Lookup(context.Background(), "known")
 	if err != nil || !media.IsPublicPreview || len(media.InstructorIDs) != 1 {

@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import get_settings
 from app.core.consumers import catalog_consumer
 from app.core.exceptions import ProblemException, register_exception_handlers
+from app.core.http_client import close_http_client
 from app.core.redis_client import close_redis, ping_redis
 from app.db.session import engine, get_db
 from app.routers import admin, instructor, public, recommendations, wishlist
@@ -22,6 +23,7 @@ async def lifespan(_: FastAPI):
         yield
     finally:
         await catalog_consumer.stop()
+        await close_http_client()
         await close_redis()
         await engine.dispose()
 

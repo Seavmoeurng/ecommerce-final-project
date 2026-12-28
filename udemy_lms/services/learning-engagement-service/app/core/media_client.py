@@ -32,8 +32,9 @@ async def fetch_signed_stream_url(
         lecture_id=lecture_id,
         media_asset_id=media_id,
     )
+    metadata = (("x-internal-token", get_settings().internal_api_token),)
     try:
-        response = await _get_stub().GetSignedStreamUrl(request, timeout=3.0)
+        response = await _get_stub().GetSignedStreamUrl(request, timeout=3.0, metadata=metadata)
     except grpc.aio.AioRpcError as exc:
         # NOT_FOUND simply means the video is still being transcoded.
         if exc.code() != grpc.StatusCode.NOT_FOUND:

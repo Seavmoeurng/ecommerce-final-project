@@ -7,7 +7,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
-from app.core.events import order_event_publisher
+from app.core.events import order_event_publisher, outbox_relay
 from app.core.exceptions import ProblemException, register_exception_handlers
 from app.core.redis_client import close_redis, ping_redis
 from app.db.session import engine, get_db
@@ -19,14 +19,15 @@ settings = get_settings()
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     await order_event_publisher.connect()
-    settle_task = (
-        asyncio.create_task(khqr.settle_loop()) if settings.active_khqr_mode == "live" else None
-    )
+    tasks = [asyncio.create_task(outbox_relay.run())]
+    if settings.active_khqr_mode == "live":
+        tasks.append(asyncio.create_task(khqr.settle_loop()))
     try:
         yield
     finally:
-        if settle_task is not None:
-            settle_task.cancel()
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
         await order_event_publisher.close()
         await close_redis()
         await engine.dispose()

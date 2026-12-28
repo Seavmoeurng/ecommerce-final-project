@@ -13,7 +13,9 @@ async def fetch_course(course_id: uuid.UUID) -> dict[str, Any]:
     url = f"{settings.catalog_service_url.rstrip('/')}/api/v1/internal/courses/{course_id}"
     try:
         async with httpx.AsyncClient(timeout=5.0) as client:
-            resp = await client.get(url)
+            resp = await client.get(
+                url, headers={"X-Internal-Token": settings.internal_api_token}
+            )
     except httpx.HTTPError as exc:
         raise ProblemException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,

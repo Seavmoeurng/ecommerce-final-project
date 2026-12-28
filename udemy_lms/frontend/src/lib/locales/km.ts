@@ -654,7 +654,6 @@ export const km: Record<string, string> = {
   "Explain the reason in at least 10 characters.": "សូមពន្យល់មូលហេតុយ៉ាងតិច ១០ តួអក្សរ។",
   "Tell the student why the refund is rejected.": "សូមប្រាប់សិស្សពីមូលហេតុនៃការបដិសេធ។",
   "This refund request was already reviewed.": "សំណើនេះត្រូវបានពិនិត្យរួចហើយ។",
-  "Refunds cannot be approved right now. Try again in a moment.": "មិនអាចអនុម័តការសងប្រាក់វិញឥឡូវនេះបានទេ។ សូមព្យាយាមបន្តិចទៀត។",
   "You must be enrolled in this course to access its learning content.": "អ្នកត្រូវចុះឈ្មោះរៀនវគ្គនេះជាមុន ទើបអាចចូលមើលមេរៀនបាន។",
   "You must be enrolled in this course to submit a review.": "អ្នកត្រូវចុះឈ្មោះរៀនវគ្គនេះជាមុន ទើបអាចវាយតម្លៃបាន។",
   "Pass the quiz to complete this lecture.": "សូមប្រឡងជាប់កម្រងសំណួរ ដើម្បីបញ្ចប់មេរៀននេះ។",

@@ -13,7 +13,7 @@ from sqlalchemy.orm import selectinload
 from app.core.auth import CurrentUser, get_current_user, require_student
 from app.core.catalog_client import fetch_course
 from app.core.config import get_settings
-from app.core.events import order_event_publisher
+from app.core.events import enqueue_outbox_event, outbox_relay
 from app.core.exceptions import ProblemException
 from app.core.pricing import compute_cart_pricing, resolve_coupon
 from app.core.redis_client import clear_cart, get_cart
@@ -90,22 +90,29 @@ async def finalize_order_paid(
         )
         .execution_options(synchronize_session=False)
     )
+    transitioned = changed.rowcount == 1
+    if transitioned:
+        enqueue_outbox_event(
+            db,
+            "OrderPaid",
+            "order.paid",
+            {
+                "order_id": str(order.id),
+                "user_id": str(order.user_id),
+                "course_ids": [str(item.course_id) for item in order.items],
+                "total_amount": float(order.total_amount),
+                "currency": order.currency,
+            },
+        )
     await db.commit()
+    if transitioned:
+        outbox_relay.wake()
 
     refreshed = await load_order(db, order.id)
     assert refreshed is not None
-    if changed.rowcount == 0:
-        return refreshed, False
-
-    await clear_cart(str(refreshed.user_id))
-    await order_event_publisher.publish_order_paid(
-        order_id=str(refreshed.id),
-        user_id=str(refreshed.user_id),
-        course_ids=[str(item.course_id) for item in refreshed.items],
-        total_amount=float(refreshed.total_amount),
-        currency=refreshed.currency,
-    )
-    return refreshed, True
+    if transitioned:
+        await clear_cart(str(refreshed.user_id))
+    return refreshed, transitioned
 
 
 def _create_stripe_session(

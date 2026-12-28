@@ -5,6 +5,7 @@ import httpx
 from sqlalchemy import func, select
 
 from app.core.config import get_settings
+from app.core.internal_auth import internal_headers
 from app.db.session import AsyncSessionLocal, engine
 from app.models.learning import Quiz
 
@@ -327,7 +328,9 @@ async def seed() -> None:
                 for item in items:
                     cid = item["id"]
                     slug = str(item.get("slug", ""))
-                    detail_resp = await client.get(f"{base}/api/v1/internal/courses/{cid}")
+                    detail_resp = await client.get(
+                        f"{base}/api/v1/internal/courses/{cid}", headers=internal_headers()
+                    )
                     if detail_resp.status_code != 200:
                         continue
                     course = detail_resp.json()

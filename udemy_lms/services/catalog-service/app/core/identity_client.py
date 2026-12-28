@@ -1,9 +1,9 @@
 import uuid
 from typing import Any
 
-import httpx
-
 from app.core.config import get_settings
+from app.core.http_client import get_http_client
+from app.core.internal_auth import internal_headers
 from app.core.redis_client import get_json, set_json
 
 INSTRUCTOR_CACHE_TTL_SECONDS = 300
@@ -18,12 +18,11 @@ async def get_instructor_info(instructor_id: uuid.UUID) -> dict[str, Any]:
     settings = get_settings()
     url = f"{settings.identity_service_url.rstrip('/')}/api/v1/internal/users/{instructor_id}"
     try:
-        async with httpx.AsyncClient(timeout=3.0) as client:
-            resp = await client.get(url)
-            if resp.status_code == 200:
-                data = resp.json()
-                await set_json(cache_key, data, INSTRUCTOR_CACHE_TTL_SECONDS)
-                return data
+        resp = await get_http_client().get(url, headers=internal_headers())
+        if resp.status_code == 200:
+            data = resp.json()
+            await set_json(cache_key, data, INSTRUCTOR_CACHE_TTL_SECONDS)
+            return data
     except Exception:
         pass
 

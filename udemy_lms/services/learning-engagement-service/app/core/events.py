@@ -101,7 +101,9 @@ class LearningRabbitManager:
         try:
             self._connection = await aio_pika.connect_robust(settings.rabbitmq_url)
             self._channel = await self._connection.channel()
-            await self._channel.set_qos(prefetch_count=20)
+            # One at a time, in order: after a broker outage the payment and the refund of an order
+            # can arrive together, and the refund must be applied last.
+            await self._channel.set_qos(prefetch_count=1)
             self._exchange = await self._channel.declare_exchange(
                 EXCHANGE_NAME, ExchangeType.TOPIC, durable=True
             )

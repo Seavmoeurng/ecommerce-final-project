@@ -9,7 +9,7 @@ from aio_pika import ExchangeType
 from sqlalchemy import func, update
 
 from app.core.config import get_settings
-from app.core.redis_client import invalidate_catalog_cache
+from app.core.redis_client import get_json, invalidate_catalog_cache, set_json
 from app.db.session import AsyncSessionLocal
 from app.models.catalog import Course, Lecture
 
@@ -17,6 +17,7 @@ logger = logging.getLogger(__name__)
 
 EXCHANGE_NAME = "udemy.events"
 QUEUE_NAME = "catalog.events"
+SEEN_EVENT_TTL_SECONDS = 7 * 24 * 3600
 ROUTING_KEYS = [
     "media.transcoded",
     "MediaTranscoded",
@@ -145,8 +146,14 @@ class CatalogEventConsumer:
 
     async def _on_message(self, message: aio_pika.abc.AbstractIncomingMessage) -> None:
         async with message.process(requeue=False):
+            # The order service may send an event twice; student counts must change once.
+            seen_key = f"catalog:event-seen:{message.message_id}" if message.message_id else None
+            if seen_key and await get_json(seen_key):
+                return
             raw_payload = json.loads(message.body.decode("utf-8"))
             await process_event_payload(message.routing_key or "", raw_payload)
+            if seen_key:
+                await set_json(seen_key, True, SEEN_EVENT_TTL_SECONDS)
 
     async def stop(self) -> None:
         if self._retry_task and not self._retry_task.done():

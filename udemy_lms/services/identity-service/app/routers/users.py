@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import get_current_user
 from app.core.exceptions import ProblemException
+from app.core.internal_auth import require_internal_token
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.user import PublicUserResponse, UserProfileUpdate, UserResponse
@@ -42,6 +43,7 @@ async def update_my_profile(
 
 @router.get(
     "/internal/users/{user_id}",
+    dependencies=[Depends(require_internal_token)],
     response_model=PublicUserResponse,
     status_code=status.HTTP_200_OK,
 )
