@@ -1,0 +1,5 @@
+.env
+.env.local
+~$*
+.~lock.*
+.DS_Store
